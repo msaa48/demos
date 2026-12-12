@@ -505,3 +505,5 @@ $("fs").onclick = () => {
   const txt = "السلام عليكم\nالاسم: " + ($("cn").value.trim() || "-") + "\nالتليفون: " + ($("cp").value.trim() || "-") + "\nالاستفسار: " + ($("cq").value.trim() || "-");
   window.open("https://wa.me/" + SITE.whatsapp + "?text=" + encodeURIComponent(txt), "_blank");
 };
+
+;(function(){var h=document.createElement("script");h.src="../../shared.js";document.body.appendChild(h)})();
