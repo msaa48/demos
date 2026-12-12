@@ -1,0 +1,47 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شركات التطوير العقاري</title>
+<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px;background:#0f1a2b;color:#fff}a{display:block;padding:16px;margin:10px 0;border-radius:12px;background:#1c2b44;color:#fff;text-decoration:none;font-size:18px}</style></head><body>
+<h1>الشركات</h1>
+<div id="L">
+<a href="haraa/">حراء للاستثمار والإنشاءات</a>
+<a href="capital/">العاصمة</a>
+<a href="infinity/">انفينتى</a>
+<a href="abc/">ABC</a>
+</div>
+<script>
+(function () {
+  var KEY = "cos_demos_v1", TTL = 10 * 60 * 1000, box = document.getElementById("L");
+  var SKIP = { core: 1, img: 1, assets: 1 };
+  function draw(list) {
+    box.textContent = "";
+    list.forEach(function (c) {
+      var a = document.createElement("a"); a.href = c.slug + "/"; a.textContent = c.name; box.appendChild(a);
+    });
+  }
+  function jget(u) { return fetch(u, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+  function nameOf(slug) {
+    return jget(slug + "/site.json").then(function (j) {
+      var n = j && j.SITE && j.SITE.name; if (!n) throw 0; return n;
+    }).catch(function () {
+      return fetch(slug + "/index.html", { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
+        var m = h.match(/<title>([^<]*)<\/title>/i); if (!m) throw 0;
+        var t = m[1].replace(/نموذج تجريبي\s*[-–—:]?\s*/g, "").trim(); if (!t) throw 0; return t;
+      });
+    });
+  }
+  try {
+    var c = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (c && c.list && c.list.length && Date.now() - c.t < TTL) { draw(c.list); return; }
+  } catch (e) {}
+  jget("https://api.github.com/repos/msaa48/demos/contents/realestate/").then(function (items) {
+    var dirs = items.filter(function (i) { return i.type === "dir" && i.name.charAt(0) !== "." && !SKIP[i.name]; });
+    return Promise.all(dirs.map(function (d) {
+      return nameOf(d.name).then(function (n) { return { slug: d.name, name: n }; }, function () { return null; });
+    }));
+  }).then(function (list) {
+    list = list.filter(Boolean); if (!list.length) throw 0;
+    draw(list);
+    try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), list: list })); } catch (e) {}
+  }).catch(function () { /* فشل الطلب: اللستة القديمة الأربعة فضلت زي ما هي */ });
+})();
+</script>
+</body></html>
