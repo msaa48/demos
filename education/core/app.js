@@ -134,11 +134,13 @@ if (IMG.hero) { const hr = document.querySelector(".hero"); hr.classList.add("ha
   // ===== تاب «الكلام والألوان»: معاينة على الموبايل ده + نسخ/تنزيل site.js =====
   const dmBox = g("dm"), dkBox = g("dk");
   const tabs = mk("div", "", "tabs"), tKeys = mk("button", "مفاتيح الذكاء", "on"), tEd = mk("button", "الكلام والألوان");
-  tabs.append(tKeys, tEd);
+  const tCo = mk("button", "السناتر"), co = mk("div", "", "co"); co.style.display = "none";
+  tabs.append(tKeys, tEd, tCo);
   const ed = mk("div", "", "co"); ed.style.display = "none";
   dmBox.insertBefore(tabs, dkBox); dmBox.appendChild(ed);
-  const showTab = e => { dkBox.style.display = e ? "none" : "grid"; ed.style.display = e ? "grid" : "none"; tKeys.className = e ? "" : "on"; tEd.className = e ? "on" : ""; say(""); };
-  tKeys.onclick = () => showTab(false); tEd.onclick = () => showTab(true);
+  dmBox.appendChild(co);
+  const showTab = e => { dkBox.style.display = e === 0 ? "grid" : "none"; ed.style.display = e === 1 ? "grid" : "none"; co.style.display = e === 2 ? "grid" : "none"; [tKeys, tEd, tCo].forEach((t, i) => t.className = i === e ? "on" : ""); say(""); };
+  tKeys.onclick = () => showTab(0); tEd.onclick = () => showTab(1); tCo.onclick = () => showTab(2);
 
   const fld = (label, value, rows, type) => {
     const l = mk("label"); l.appendChild(mk("span", label));
@@ -201,6 +203,80 @@ if (IMG.hero) { const hr = document.querySelector(".hero"); hr.classList.add("ha
     act("معاينة على الموبايل ده", d => { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); location.reload(); }),
     act("انسخ site.js", async d => { await navigator.clipboard.writeText(file(d)); say("اتنسخ ✅ الصقه في site.js على جيت هب"); }, "g"),
     act("نزّل site.js", d => { const a = mk("a"); a.href = URL.createObjectURL(new Blob([file(d)], { type: "text/javascript" })); a.download = "site.js"; a.click(); say("اتنزل ✅"); }, "g"));
+  // ===== النشر على msaa48/demos (دالة edu-admin) + تاب «السناتر» =====
+  const PUB = SITE.workerUrl.replace(/\/edu-chat$/, "/edu-admin");
+  const ERR = { exists: "السنتر ده موجود. دوس انشر تاني لو عايز تستبدله", bad_slug: "اسم اللينك: حروف إنجليزي صغيرة وأرقام و - بس", bad_site: "فيه بيانات ناقصة", unauthorized: "كلمة السر غلط", too_many: "محاولات كتير، استنى ربع ساعة" };
+  async function pubCall(body) {
+    try {
+      const r = await fetch(PUB, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ password: pw }, body)) });
+      return await r.json();
+    } catch (e) { return { error: "server", detail: "مفيش اتصال" }; }
+  }
+  const why = j => ERR[j.error] || (/gh_40[134]/.test(j.detail || "") ? "مفتاح جيت هب المحفوظ مش مسموح له يكتب على ريبو demos. كلّم صاحب الموقع" : j.detail || "حصلت مشكلة");
+  let sureSlug = "";
+  async function publish(d, replace, btn) {
+    btn.disabled = true; say("بنشر...");
+    const j = await pubCall({ action: "publish", SITE: d.SITE, UI: d.UI, FAKE: d.FAKE, replace: replace || sureSlug === d.UI.slug });
+    btn.disabled = false;
+    if (j.ok) {
+      sureSlug = d.UI.slug; say("اتنشر ✅ استنى دقيقة أو اتنين وافتح اللينك");
+      const a = mk("a", "افتح صفحة السنتر"); a.href = j.url; a.target = "_blank"; a.rel = "noopener"; a.style.display = "block"; g("dg").appendChild(a);
+    } else { if (j.error === "exists") sureSlug = d.UI.slug; say(why(j), true); }
+  }
+  const pubCur = mk("button", "انشر التعديل");
+  pubCur.onclick = async () => { try { const d = await collect(); d.FAKE = FAKE; await publish(d, true, pubCur); } catch (e) { say(e.message, true); } };
+  ed.appendChild(pubCur);
+
+  const inp = (label, rows, type, value) => {
+    const l = mk("label"); l.appendChild(mk("span", label));
+    const e = mk(rows ? "textarea" : "input"); if (rows) e.rows = rows; else e.type = type || "text";
+    if (value) e.value = value; l.appendChild(e); co.appendChild(l); return e;
+  };
+  const N = {
+    name: inp("اسم السنتر"), slug: inp("اسم اللينك بالإنجليزي (اختياري، مثلاً nour)"), about: inp("النبذة", 3),
+    phone: inp("التليفون", 0, "tel"), whatsapp: inp("الواتساب", 0, "tel"), address: inp("العنوان")
+  };
+  co.appendChild(mk("b", "الكورسات"));
+  const nl = mk("div", "", "pjs"), nr = []; co.appendChild(nl);
+  function newCourse() {
+    const box = mk("div", "", "pj"), nm = mk("input"), tg = mk("input"), fc = mk("textarea"), rm = mk("button", "حذف الكورس", "x"), row = { nm, tg, fc };
+    nm.placeholder = "اسم الكورس"; tg.placeholder = "جملة تعريفية"; fc.placeholder = "الحقائق: كل معلومة في سطر (الصف، السعر، المواعيد، المدرس)"; fc.rows = 5;
+    rm.onclick = () => { nr.splice(nr.indexOf(row), 1); box.remove(); };
+    box.append(nm, tg, fc, rm); nl.appendChild(box); nr.push(row);
+  }
+  newCourse();
+  const more = mk("button", "+ كورس", "g"); more.onclick = newCourse; co.appendChild(more);
+  const NC = { n: inp("اللون الأساسي", 0, "color", "#1d3a6e"), n2: inp("اللون الأغمق", 0, "color", "#12254a"), gd: inp("لون التمييز", 0, "color", "#f2a93b") };
+  let auto = "";
+  const digits = s => s.replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[^\d]/g, "");
+  function newData() {
+    const v = k => N[k].value.trim(), name = v("name");
+    if (!name) throw new Error("اكتب اسم السنتر");
+    const phone = digits(v("phone")); let wa = digits(v("whatsapp"));
+    if (/^01\d{9}$/.test(wa)) wa = "2" + wa;
+    if (phone.length < 6 || wa.length < 8) throw new Error("اكتب التليفون والواتساب");
+    const seen = new Set();
+    const courses = nr.map(r => {
+      const n = r.nm.value.trim();
+      if (!n || seen.has(n)) throw new Error("كل كورس لازم له اسم مش متكرر");
+      seen.add(n);
+      const c = { name: n, facts: r.fc.value.split("\n").map(x => x.trim()).filter(Boolean) };
+      if (r.tg.value.trim()) c.tagline = r.tg.value.trim();
+      return c;
+    });
+    if (!courses.length) throw new Error("ضيف كورس واحد على الأقل");
+    const slug = v("slug").toLowerCase() || auto || (auto = "c-" + Date.now().toString(36));
+    const n = NC.n.value, n2 = NC.n2.value, gd = NC.gd.value;
+    return {
+      SITE: { name, about: v("about"), phone, whatsapp: wa, address: v("address"), preparedBy: null, courses },
+      UI: { slug, short: name, sub: v("address"), chips: courses.slice(0, 4).map(c => c.name), sections: [], calls: [], pulseRe: "السنتر|واتساب",
+        vars: { n, n2, gd, bg: mix(n, "#ffffff", .95), t: mix(n, "#000000", .62), h: mix(n, "#ffffff", .13), g2: gd, lt: mix(n, "#ffffff", .94) }, img: {}, css: "" }
+    };
+  }
+  const go = mk("button", "انشر"), chk = mk("button", "اختبار النشر", "g");
+  go.onclick = async () => { try { await publish(newData(), false, go); } catch (e) { say(e.message, true); } };
+  chk.onclick = async () => { say("..."); const j = await pubCall({ action: "gh_check" }); if (j.ok && j.push) say("النشر جاهز ✅"); else say(j.ok ? why({ detail: "gh_403" }) : why(j), true); };
+  co.append(go, chk);
   if (HAS_DRAFT) {
     const bar = mk("div", "بتشوف مسودة على الموبايل ده بس", "draft"), x = mk("button", "امسحها");
     x.onclick = () => { localStorage.removeItem(DRAFT_KEY); location.reload(); };
