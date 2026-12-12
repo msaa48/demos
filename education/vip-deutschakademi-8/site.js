@@ -67,7 +67,7 @@ const SITE = {
 const UI = {
   "sections": [
     {
-      "title": "بيانات المعهد",
+      "title": "بيانات الأكاديمية",
       "points": [
         "info"
       ]
