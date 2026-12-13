@@ -1,1 +1,300 @@
-{"theme":"برتقالي","style":"grid","sections":[{"name":"وجبات آبل فوود","items":[{"name":"Mega Mix Grill Meal","price":275},{"name":"Trio Grilled Kofta Meal","price":220},{"name":"Trio Shish Tawook Meal","price":215},{"name":"Trip Strips Meal","price":220},{"name":"Apple Chicken Pane Trio Meal","price":220},{"name":"Trio Grilled Breasts Meal","price":220},{"name":"Trio Chicken Fajita Meal","price":220},{"name":"Trio Cordon Bleu Meal","price":275},{"name":"Kofta Box Meal","price":140},{"name":"Shish Tawook Box Meal","price":160},{"name":"Crunchy Box Meal","price":155},{"name":"Original Apple Meal","price":120},{"name":"Special Apple Meal","price":170},{"name":"Trio Mini Mix Grill Meal","price":215}]},{"name":"ساندويتشات لحوم","items":[{"name":"Fillet Cheese Sandwich","price":130},{"name":"Meat Fajita Sandwich","price":115},{"name":"Hot Dog Sandwich","price":69},{"name":"Hot Dog with Mix Cheese Sandwich","price":79},{"name":"Hawawshi","price":70},{"name":"Mozzarella Hawawshi","price":86},{"name":"Mix Cheese Hawawshi","price":89}]},{"name":"ستيك برجر","items":[{"name":"Steak Burger","price":55},{"name":"Cheese Steak Burger","price":65},{"name":"Steak Burger with Eggs","price":65},{"name":"Steak Burger with Eggs & Cheese","price":70},{"name":"Steak Burger House","price":79},{"name":"Steak Burger Deluxe","price":79},{"name":"Steak Burger Double Cheese","price":89}]},{"name":"كريب فراخ","items":[{"name":"Chicken Shawerma Crepe","price":120},{"name":"Chicken Pane Crepe","price":85},{"name":"Shish Tawook Crepe","price":135},{"name":"Crunchy Crepe","price":140},{"name":"Cordon Bleu Crepe","price":165},{"name":"Big Apple Food Crepe","price":175},{"name":"Chicken Strips Crepe","price":125},{"name":"Chicken Fajita Crepe","price":135},{"name":"Apple Food Pane Crepe","price":125},{"name":"Mix Chicken Crepe","price":145},{"name":"Zinger Supreme Crepe","price":140}]},{"name":"بيتزا","items":[{"name":"Crunchy Chicken Pizza","price":205},{"name":"Supreme Chicken Pizza","price":205},{"name":"Milano Chicken Pizza","price":180},{"name":"Mexicano Chicken Pizza","price":215},{"name":"BBQ Chicken Ranch Pizza","price":205},{"name":"Mix Cheese Pizza","price":150},{"name":"Margherita Pizza","price":110},{"name":"Vegetable Pizza","price":160},{"name":"Tuna Pizza","price":170}]},{"name":"وجبات أطفال","items":[{"name":"Chicken Burger Kids Meal","price":120},{"name":"Beef Burger Kids Meal","price":120},{"name":"Chicken Nuggets Kids Meal","price":120}]},{"name":"حلويات","items":[{"name":"Plain Chocolate Crepe","price":60},{"name":"Chocolate with Nuts Crepe","price":75}]},{"name":"مشروبات","items":[{"name":"Pepsi","price":15},{"name":"7 UP","price":15},{"name":"Mirinda Orange","price":15},{"name":"Mirinda Apple","price":15},{"name":"V Cola","price":22},{"name":"Liter Big Cola","price":35}]}],"name":"أبل فوود Apple Food","about":"وجبات سريعة وساندويتشات","phone":"01101167611","whatsapp":"201101167611","address":"شارع المشنب، قدام نادي التجديف، سوهاج","hours":"","delivery":"","slug":"apple-food","design":2,"photos":{},"live":false}
+{
+  "theme": "برتقالي",
+  "style": "grid",
+  "sections": [
+    {
+      "name": "وجبات آبل فوود",
+      "items": [
+        {
+          "name": "Mega Mix Grill Meal",
+          "price": 275
+        },
+        {
+          "name": "Trio Grilled Kofta Meal",
+          "price": 220
+        },
+        {
+          "name": "Trio Shish Tawook Meal",
+          "price": 215
+        },
+        {
+          "name": "Trip Strips Meal",
+          "price": 220
+        },
+        {
+          "name": "Apple Chicken Pane Trio Meal",
+          "price": 220
+        },
+        {
+          "name": "Trio Grilled Breasts Meal",
+          "price": 220
+        },
+        {
+          "name": "Trio Chicken Fajita Meal",
+          "price": 220
+        },
+        {
+          "name": "Trio Cordon Bleu Meal",
+          "price": 275
+        },
+        {
+          "name": "Kofta Box Meal",
+          "price": 140
+        },
+        {
+          "name": "Shish Tawook Box Meal",
+          "price": 160
+        },
+        {
+          "name": "Crunchy Box Meal",
+          "price": 155
+        },
+        {
+          "name": "Original Apple Meal",
+          "price": 120
+        },
+        {
+          "name": "Special Apple Meal",
+          "price": 170
+        },
+        {
+          "name": "Trio Mini Mix Grill Meal",
+          "price": 215
+        }
+      ]
+    },
+    {
+      "name": "ساندويتشات لحوم",
+      "items": [
+        {
+          "name": "Fillet Cheese Sandwich",
+          "price": 130
+        },
+        {
+          "name": "Meat Fajita Sandwich",
+          "price": 115
+        },
+        {
+          "name": "Hot Dog Sandwich",
+          "price": 69
+        },
+        {
+          "name": "Hot Dog with Mix Cheese Sandwich",
+          "price": 79
+        },
+        {
+          "name": "Hawawshi",
+          "price": 70
+        },
+        {
+          "name": "Mozzarella Hawawshi",
+          "price": 86
+        },
+        {
+          "name": "Mix Cheese Hawawshi",
+          "price": 89
+        }
+      ]
+    },
+    {
+      "name": "ستيك برجر",
+      "items": [
+        {
+          "name": "Steak Burger",
+          "price": 55
+        },
+        {
+          "name": "Cheese Steak Burger",
+          "price": 65
+        },
+        {
+          "name": "Steak Burger with Eggs",
+          "price": 65
+        },
+        {
+          "name": "Steak Burger with Eggs & Cheese",
+          "price": 70
+        },
+        {
+          "name": "Steak Burger House",
+          "price": 79
+        },
+        {
+          "name": "Steak Burger Deluxe",
+          "price": 79
+        },
+        {
+          "name": "Steak Burger Double Cheese",
+          "price": 89
+        }
+      ]
+    },
+    {
+      "name": "كريب فراخ",
+      "items": [
+        {
+          "name": "Chicken Shawerma Crepe",
+          "price": 120
+        },
+        {
+          "name": "Chicken Pane Crepe",
+          "price": 85
+        },
+        {
+          "name": "Shish Tawook Crepe",
+          "price": 135
+        },
+        {
+          "name": "Crunchy Crepe",
+          "price": 140
+        },
+        {
+          "name": "Cordon Bleu Crepe",
+          "price": 165
+        },
+        {
+          "name": "Big Apple Food Crepe",
+          "price": 175
+        },
+        {
+          "name": "Chicken Strips Crepe",
+          "price": 125
+        },
+        {
+          "name": "Chicken Fajita Crepe",
+          "price": 135
+        },
+        {
+          "name": "Apple Food Pane Crepe",
+          "price": 125
+        },
+        {
+          "name": "Mix Chicken Crepe",
+          "price": 145
+        },
+        {
+          "name": "Zinger Supreme Crepe",
+          "price": 140
+        }
+      ]
+    },
+    {
+      "name": "بيتزا",
+      "items": [
+        {
+          "name": "Crunchy Chicken Pizza",
+          "price": 205
+        },
+        {
+          "name": "Supreme Chicken Pizza",
+          "price": 205
+        },
+        {
+          "name": "Milano Chicken Pizza",
+          "price": 180
+        },
+        {
+          "name": "Mexicano Chicken Pizza",
+          "price": 215
+        },
+        {
+          "name": "BBQ Chicken Ranch Pizza",
+          "price": 205
+        },
+        {
+          "name": "Mix Cheese Pizza",
+          "price": 150
+        },
+        {
+          "name": "Margherita Pizza",
+          "price": 110
+        },
+        {
+          "name": "Vegetable Pizza",
+          "price": 160
+        },
+        {
+          "name": "Tuna Pizza",
+          "price": 170
+        }
+      ]
+    },
+    {
+      "name": "وجبات أطفال",
+      "items": [
+        {
+          "name": "Chicken Burger Kids Meal",
+          "price": 120
+        },
+        {
+          "name": "Beef Burger Kids Meal",
+          "price": 120
+        },
+        {
+          "name": "Chicken Nuggets Kids Meal",
+          "price": 120
+        }
+      ]
+    },
+    {
+      "name": "حلويات",
+      "items": [
+        {
+          "name": "Plain Chocolate Crepe",
+          "price": 60
+        },
+        {
+          "name": "Chocolate with Nuts Crepe",
+          "price": 75
+        }
+      ]
+    },
+    {
+      "name": "مشروبات",
+      "items": [
+        {
+          "name": "Pepsi",
+          "price": 15
+        },
+        {
+          "name": "7 UP",
+          "price": 15
+        },
+        {
+          "name": "Mirinda Orange",
+          "price": 15
+        },
+        {
+          "name": "Mirinda Apple",
+          "price": 15
+        },
+        {
+          "name": "V Cola",
+          "price": 22
+        },
+        {
+          "name": "Liter Big Cola",
+          "price": 35
+        }
+      ]
+    }
+  ],
+  "name": "أبل فوود Apple Food",
+  "about": "٩ سنين وعيلة واحدة… برجر وبيتزا ومشويات وطعم البيت. #أبل_العالم",
+  "phone": "01101167611",
+  "whatsapp": "201101167611",
+  "address": "شارع المشنب، قدام نادي التجديف، سوهاج",
+  "hours": "",
+  "delivery": "",
+  "slug": "apple-food",
+  "design": 5,
+  "photos": {},
+  "live": false,
+  "colors": {
+    "p": "#e82828",
+    "bg": "#fff8f0",
+    "fg": "#241610",
+    "g": "#70b840",
+    "y": "#f8e810"
+  }
+}
