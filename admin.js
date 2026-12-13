@@ -5,7 +5,7 @@ const text=u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.text():null).catch(()=>
 let T=await json("types.json"),pw="",P=$("#pn");
 $("#L").innerHTML=T.map(t=>`<a href="${t.dir}/">${esc(t.name)}</a>`).join("");
 const call=b=>fetch(API+"hub-admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,...b})}).then(r=>r.json()).catch(()=>({error:"مفيش اتصال"}));
-const view=h=>{P.innerHTML='<button id="x">إغلاق</button>'+h+'<p id="m"></p>';$("#x").onclick=()=>P.style.display="none"};
+const view=h=>{P.oninput=P.onchange=P.onclick=null;P.style.bottom="0";P.innerHTML='<button id="x">إغلاق</button>'+h+'<p id="m"></p>';$("#x").onclick=()=>P.style.display="none"};
 const say=t=>$("#m").textContent=t,opt=a=>a.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join("");
 $("#g").onclick=()=>{P.style.display="block";if(pw)return home();view('<input id="pw" type="password" placeholder="كلمة السر"><button id="in">دخول</button>');
  $("#in").onclick=async()=>{pw=$("#pw").value;const j=await call({action:"check"});if(j.ok&&j.push)return home();say(j.error||"مفتاح جيت هب مالوش صلاحية كتابة على demos");pw=""}};
@@ -44,11 +44,11 @@ async function edit(t,slug,L){
  const V=UI.vars||{},C=[["n","اللون الأساسي","#1d3a6e"],["n2","اللون الأغمق","#12254a"],["gd","لون التمييز","#f2a93b"]].map(([k,n,d])=>[k,n,/^#[0-9a-f]{6}$/i.test(V[k])?V[k]:d]);
  const extra=menu?"":`${[["short","الاسم القصير (اللوجو)",UI.short],["sub","الوصف تحت الاسم",UI.sub],["chips","الشرائح (مفصولة بفاصلة)",(UI.chips||[]).join("، ")],...(re?[["phone2","تليفون تاني",S.phone2]]:[])].map(([k,n,v])=>`<label>${n}<input id="x_${k}" value="${esc(v)}"></label>`).join("")}
  ${C.map(([k,n,v])=>`<label>${n}<input type="color" id="c_${k}" value="${v}" style="height:44px"></label>`).join("")}<label>التصميم<select id="design">${opt([["","زي ما هو"],["0","العادي"],...Array.from({length:THEMES.count},(_,i)=>[i+1,"تصميم "+(i+1)])])}</select></label>`;
- view(`<button id="back">رجوع</button>${slug?"":'<input id="slug" placeholder="اسم اللينك بالإنجليزي (اختياري)">'}${fields.map(([k,n])=>`<label>${n}<input id="f_${k}" value="${esc(S[k])}"></label>`).join("")}
+ view(`<button id="back">رجوع</button><label style="position:sticky;top:-16px;display:block;background:#ffe9a8;padding:10px;z-index:1"><input type="checkbox" id="pv" style="width:auto"> معاينة حية وأنا بكتب</label>${slug?"":'<input id="slug" placeholder="اسم اللينك بالإنجليزي (اختياري)">'}${fields.map(([k,n])=>`<label>${n}<input id="f_${k}" value="${esc(S[k])}"></label>`).join("")}
  ${menu?`<label>الألوان<select id="theme">${opt(["أحمر","أسود وذهبي","أخضر","برتقالي","كحلي","وردي"].map(x=>[x,x]))}</select></label><label>الستايل<select id="style">${opt([["list","قايمة"],["grid","كروت"],["classic","كلاسيك"]])}</select></label><label><input type="checkbox" id="live" style="width:auto" ${S.live?"checked":""}> تشغيل فعلي (الزر يفتح واتساب الحقيقي، والرقم مؤكد)</label>`:""}
  ${extra}<div id="it"></div><button id="add">+ ${menu?"قسم":"عنصر"}</button>
  <label>اللوجو<input type="file" id="logo" accept="image/*"></label><label>الصورة الرئيسية<input type="file" id="hero" accept="image/*"></label><label>صور النشاط<input type="file" id="gal" accept="image/*" multiple></label><div id="imgs"></div>
- <button id="pv">معاينة</button><button id="go">احفظ وانشر</button><div id="pvb"></div>${slug&&!menu?`<a href="${base+slug}/#keys" target="_blank">مفاتيح الذكاء (افتح الصفحة واضغط ⚙)</a>`:""}`);
+ <button id="go">احفظ وانشر</button><div id="pvb" style="display:none;position:fixed;bottom:0;left:0;right:0;height:45%;background:#fff;border-top:3px solid #0f1a2b"></div>${slug&&!menu?`<a href="${base+slug}/#keys" target="_blank">مفاتيح الذكاء (افتح الصفحة واضغط ⚙)</a>`:""}`);
  $("#back").onclick=()=>type(t);
  if(menu){$("#theme").value=S.theme;$("#style").value=S.style}
  const items=[],add=(o={})=>{const f=document.createElement("fieldset");f.innerHTML=`<input placeholder="الاسم">${menu?"":'<input placeholder="جملة تعريفية">'}<textarea rows="5" placeholder="${menu?"كل سطر: الصنف - السعر":"كل معلومة في سطر"}"></textarea>${re?'<input placeholder="شروط الدفع (اختياري)"><input placeholder="التسليم (اختياري)">':""}${menu?"":'<label>صورة العنصر<input type="file" accept="image/*"></label><img style="height:60px" hidden><button class="ri" type="button">شيل صورة العنصر</button>'}<button class="del">حذف</button>`;
@@ -66,18 +66,21 @@ async function edit(t,slug,L){
  $("#gal").onchange=async e=>{for(const f of e.target.files)M.gallery.push(await pic(f,900));e.target.value="";thumbs()};
  const num=s=>s.replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));
  let auto="";
- function collect(){
+ const U0=JSON.stringify(UI);
+ function collect(draft){
+  UI=JSON.parse(U0);
   const d={...S};fields.forEach(([k])=>d[k]=$("#f_"+k).value.trim());
   d.phone=num(d.phone).replace(/\D/g,"");d.whatsapp=num(d.whatsapp).replace(/\D/g,"");if(/^01\d{9}$/.test(d.whatsapp))d.whatsapp="2"+d.whatsapp;
+  if(draft)d.name=d.name||"اسم النشاط";
   if(!d.name)throw Error("اكتب الاسم");
   d[key]=items.filter(r=>r.i[0].value.trim()).map(r=>{const o={...r.o,name:r.i[0].value.trim()},lines=r.a.value.split("\n").map(x=>x.trim()).filter(Boolean);
-   if(menu)o.items=lines.map(l=>{const m=num(l).match(/^(.+?)\s*[-–|:=]\s*(\d+(\.\d+)?)\s*(ج|جنيه)?$/);if(!m)throw Error("السطر ده محتاج سعر: "+l);return{name:m[1].trim(),price:+m[2]}});
+   if(menu)o.items=lines.map(l=>{const m=num(l).match(/^(.+?)\s*[-–|:=]\s*(\d+(\.\d+)?)\s*(ج|جنيه)?$/);if(!m){if(draft)return null;throw Error("السطر ده محتاج سعر: "+l)}return{name:m[1].trim(),price:+m[2]}}).filter(Boolean);
    else{o.facts=lines;const g=r.i[1].value.trim();if(g)o.tagline=g;else delete o.tagline;if(re)[["payment",2],["delivery",3]].forEach(([k,n])=>{const v=r.i[n].value.trim();if(v)o[k]=v;else delete o[k]})}return o});
-  if(!d[key].length)throw Error("ضيف عنصر واحد على الأقل");
+  if(!d[key].length&&!draft)throw Error("ضيف عنصر واحد على الأقل");
   const s=slug||$("#slug").value.trim().toLowerCase()||auto||(auto="d-"+Date.now().toString(36));
-  if(!/^[a-z0-9][a-z0-9-]{1,29}$/.test(s)||s==="core"||!slug&&L.some(x=>x[0]===s))throw Error("اسم اللينك غلط أو مستخدم");
+  if(!draft&&(!/^[a-z0-9][a-z0-9-]{1,29}$/.test(s)||s==="core"||!slug&&L.some(x=>x[0]===s)))throw Error("اسم اللينك غلط أو مستخدم");
   delete d.logo;delete d.hero;
-  if(menu){d.slug=s;d.theme=$("#theme").value;d.style=$("#style").value;d.live=$("#live").checked;if(d.live&&(d.whatsapp.length<11||d.whatsapp.startsWith("201000000")))throw Error("حط رقم واتساب المطعم المؤكد")}
+  if(menu){d.slug=s;d.theme=$("#theme").value;d.style=$("#style").value;d.live=$("#live").checked;if(!draft&&d.live&&(d.whatsapp.length<11||d.whatsapp.startsWith("201000000")))throw Error("حط رقم واتساب المطعم المؤكد")}
   else{const x=k=>$("#x_"+k).value.trim();UI={...UI,slug:s,short:x("short")||d.name,sub:x("sub")};
    UI.chips=x("chips")?x("chips").split(/[,،]/).map(v=>v.trim()).filter(Boolean):d[key].slice(0,4).map(v=>v.name);
    if(re){const p=num(x("phone2")).replace(/\D/g,"");if(p){d.phone2=p;if(!(UI.calls||[]).some(c=>c.phone==="phone2"))UI.calls=[...(UI.calls||[]),{label:"اتصل بالخط التاني",phone:"phone2"}]}else{delete d.phone2;UI.calls=(UI.calls||[]).filter(c=>c.phone!=="phone2")}if(!slug)UI.badges=d[key].some(v=>v.payment||v.delivery)}
@@ -87,10 +90,14 @@ async function edit(t,slug,L){
   return{d,s};
  }
  const siteJs=d=>`const SITE = ${JSON.stringify(d,null,2)};\n\nconst UI = ${JSON.stringify(UI,null,2)};\n\nconst FAKE = ${JSON.stringify(FAKE,null,2)};\n`;
- $("#pv").onclick=()=>{try{const{d,s}=collect(),j=o=>JSON.stringify(o).replace(/</g,"\\u003c"),root=new URL(".",location.href).href,end="</scr"+"ipt>";
+ const render=()=>{try{const{d,s}=collect(true),j=o=>JSON.stringify(o).replace(/</g,"\\u003c"),root=new URL(".",location.href).href,end="</scr"+"ipt>";
   const data=menu?`<script>window.PREVIEW=${j(d)};${end}`:`<script>${siteJs(d).replace(/</g,"\\u003c")}${end}`;
   const f=document.createElement("iframe");f.srcdoc=`<!doctype html><html lang="ar" dir="rtl"><head><base href="${root+base+s}/"><meta name="viewport" content="width=device-width">${menu?"":'<link rel="stylesheet" href="../core/app.css">'}</head><body>${data}<script src="${root}${menu?"restaurants":t.dir}/core/app.js">${end}<script>window.MEDIA=${j(M)};${end}<script src="${root}shared.js">${end}</body></html>`;
-  $("#pvb").replaceChildren(f)}catch(e){say(e.message)}};
+  const box=$("#pvb"),o=box.querySelector("iframe");let y=0;try{y=o.contentWindow.scrollY}catch{}
+  f.onload=()=>f.contentWindow.scrollTo(0,y);f.style.cssText="height:100%;width:100%;background:#fff";box.replaceChildren(f)}catch(e){say(e.message)}};
+ let timer;const later=()=>{if($("#pv").checked){clearTimeout(timer);timer=setTimeout(()=>$("#pvb")&&render(),800)}};
+ P.oninput=P.onchange=later;P.onclick=e=>{if(e.target.tagName==="BUTTON")later()};
+ $("#pv").onchange=()=>{const on=$("#pv").checked;$("#pvb").style.display=on?"block":"none";P.style.bottom=on?"45%":"0";if(on)render();else $("#pvb").textContent=""};
  $("#go").onclick=async()=>{try{
   const{d,s}=collect(),dir=base+s+"/",files=[],media=JSON.parse(JSON.stringify(M));
   const up=(v,n)=>{if(!v||!v.startsWith("data:"))return v;const name=`img-${n}-${Date.now().toString(36)}.webp`;files.push({path:dir+name,content:v.split(",")[1],encoding:"base64"});return name};
