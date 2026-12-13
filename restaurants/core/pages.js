@@ -33,12 +33,27 @@ window.initPages = async (D, col) => {
 .bub.me{align-self:flex-end;background:var(--p);color:#fff;border-color:var(--p);border-radius:22px;border-start-end-radius:4px}
 #bk{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));inset-inline-start:10px;z-index:8;font:700 .95rem inherit;font-family:inherit;cursor:pointer;display:none}
 @keyframes zm{from{transform:scale(1.12)}to{transform:none}}@media (prefers-reduced-motion:reduce){.ph>img.cv{animation:none}}`;
+  // أشكال الصفحات وشكل الأزرار وألوان كل جزء (من الترس)
+  css.textContent += `
+.h-card .ph{margin:14px 14px 40px;border-radius:32px;box-shadow:0 14px 34px #0004}.h-card .ac{margin-top:-14px}
+.h-circle .ph{background:var(--bg);color:var(--fg);justify-content:center;padding-bottom:24px}.h-circle .ph:after{display:none}.h-circle .ph>img.cv{position:static;width:min(78vw,340px);height:min(78vw,340px);border-radius:50%;border:8px solid var(--y,var(--p));box-shadow:0 18px 40px #0004;animation:none;margin-bottom:-50px}.h-circle .ph h1,.h-circle .ph p{color:var(--fg);text-shadow:none}
+.h-glass .ph{min-height:100%;padding-bottom:230px}.h-glass .ac{margin:-216px 16px 16px;border-radius:28px;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(14px)}
+.a-center .hd{flex-direction:column;text-align:center;border-radius:0 0 50% 50%/0 0 34px 34px;padding-bottom:24px}.a-center .hd b{flex:none}.a-center .hd .lg{width:80px;height:80px}.a-center .hd .back{position:absolute;inset-inline-end:12px;top:12px}
+.a-simple .hd{background:var(--bg);color:var(--fg);border-bottom:3px solid var(--p);border-radius:0}.a-simple .hd b{text-shadow:none}.a-simple .bub{border-width:0;border-radius:8px}`;
+  const R = { round: "999px", soft: "14px", square: "3px" }[D.btnShape];
+  if (R) css.textContent += `html body button,html body .inp input{border-radius:${R}!important}`;
+  const C = D.colors || {}, ok = v => /^#[0-9a-f]{6}$/i.test(v || "");
+  [["bg", "html body,html body .pg,html body .bar{background:V!important}"], ["fg", "html body,html body .pg{color:V!important}"],
+   ["p", "html body{--p:V!important}"], ["bt", "html body button,html body .pg .go{color:V!important}"],
+   ["cb", "html body main .it,html body main .box,html body .bub:not(.me),html body .ac{background:V!important}"],
+   ["ct", "html body main .it,html body main .it *:not(button),html body main .box,html body .bub:not(.me){color:V!important}"]
+  ].forEach(([k, rule]) => { if (ok(C[k])) css.textContent += rule.replace(/V/g, C[k]); });
   document.head.append(css);
   const root = document.documentElement.style;
   if (col.g) root.setProperty("--g", col.g);
   if (col.y) { root.setProperty("--y", col.y); root.setProperty("--yt", dark(col.y) ? "#fff" : "#221a10"); }
 
-  const home = el("section", "pg"), ask = el("section", "pg");
+  const home = el("section", "pg h-" + (D.homeShape || "full")), ask = el("section", "pg a-" + (D.askShape || "classic"));
   const btn = (cls, text, to) => { const b = el("button", cls, text); b.type = "button"; b.onclick = () => { location.hash = to; }; return b; };
   // تتحط فورًا عشان المنيو ما يبانش لحظة قبل الرئيسية
   document.body.append(home, ask);
