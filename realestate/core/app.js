@@ -395,8 +395,8 @@ async function send() {
     for (let i = 0; i < 2 && !reply; i++) {
       try {
         const c = new AbortController(); const tm = setTimeout(() => c.abort(), 20000);
-        const r = await fetch(SITE.workerUrl, { method: "POST", signal: c.signal, headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: hist.slice(-10), site: { ...SITE, mode: "strict" } }) });
+        const r = await fetch(SITE.workerUrl.replace(/\/chat$/, "/sales-chat"), { method: "POST", signal: c.signal, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: hist.slice(-10), type: "realestate", site: SITE }) });
         clearTimeout(tm);
         const j = await r.json();
         if (j && j.ok !== false && j.reply) reply = j.reply;

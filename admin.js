@@ -11,12 +11,12 @@ $("#g").onclick=()=>{P.style.display="block";if(pw)return home();view('<input id
  $("#in").onclick=async()=>{pw=$("#pw").value;const j=await call({action:"check"});if(j.ok&&j.push)return home();say(j.error||"مفتاح جيت هب مالوش صلاحية كتابة على demos");pw=""}};
 const page=(title,body)=>`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head><body>${body}</body></html>\n`;
 function home(){
- view(`<button id="keys">🔑 مفاتيح الذكاء الاصطناعي</button><h3>اختار النشاط</h3>${T.map((t,i)=>`<button data-i="${i}">${esc(t.name)}</button>`).join("")}<hr><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><button id="ta">ضيف النوع</button>`);
+ view(`<button id="keys">🔑 مفاتيح الذكاء الاصطناعي</button><h3>اختار النشاط</h3>${T.map((t,i)=>`<button data-i="${i}">${esc(t.name)}</button>`).join("")}<hr><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><textarea id="tr" rows="4" placeholder="قواعد المساعد: العميل ده مين؟ يسأله عن إيه؟ وممنوع يقول إيه؟"></textarea><button id="ta">ضيف النوع</button>`);
  P.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>type(T[b.dataset.i]));
  $("#keys").onclick=keys;
  $("#ta").onclick=async()=>{const name=$("#tn").value.trim(),dir=$("#td").value.trim().toLowerCase();
   if(!name||!/^[a-z][a-z0-9-]{2,20}$/.test(dir)||T.some(t=>t.dir===dir))return say("اكتب اسم عربي واسم إنجليزي جديد");
-  const next=[...T,{dir,name,kind:"menu"}];say("بنشر...");
+  const next=[...T,{dir,name,kind:"menu",rules:$("#tr").value.trim()}];say("بنشر...");
   const j=await call({action:"publish",files:[{path:"types.json",content:JSON.stringify(next)},{path:dir+"/list.json",content:"[]"},{path:dir+"/index.html",content:page(name,'<script src="../restaurants/core/app.js" data-root="1"></scr'+'ipt>')}]});
   if(!j.ok)return say(j.error);T=next;home();say("اتضاف ✅ هيظهر في الرئيسية بعد دقيقتين")};
 }
@@ -43,7 +43,8 @@ async function list(t){
 }
 async function type(t){
  view("<p>بحمّل...</p>");const L=await list(t).catch(()=>null);if(!L)return say("التحميل فشل، جرّب تاني");
- view(`<button id="back">رجوع</button><h3>${esc(t.name)}</h3><select id="old">${opt([["","➕ ديمو جديد"],...L])}</select><button id="open">افتح</button>`);
+ view(`<button id="back">رجوع</button><h3>${esc(t.name)}</h3><select id="old">${opt([["","➕ ديمو جديد"],...L])}</select><button id="open">افتح</button><hr><label>قواعد المساعد (لكل ديموهات ${esc(t.name)})<textarea id="rules" rows="7">${esc(t.rules)}</textarea></label><button id="sr">احفظ القواعد</button>`);
+ $("#sr").onclick=async()=>{const rules=$("#rules").value.trim(),next=T.map(x=>x.dir===t.dir?{...x,rules}:x);say("بحفظ...");const j=await call({action:"publish",files:[{path:"types.json",content:JSON.stringify(next,null,1)}]});if(!j.ok)return say(j.error);T=next;t.rules=rules;say("اتحفظت ✅ المساعد بياخدها في خلال 5 دقايق تقريبًا")};
  $("#back").onclick=home;$("#open").onclick=()=>edit(t,$("#old").value,L).catch(e=>say("مقدرتش أفتحه: "+e.message));
 }
 const parse=js=>new Function(js+";return{SITE,UI,FAKE:typeof FAKE=='undefined'?{}:FAKE}")();

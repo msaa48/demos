@@ -12,7 +12,10 @@ HTML وJS من غير build، الشغل كله من الموبايل، الرد
 - `types.json`: أنواع الأنشطة. النوع الجديد بيتضاف من الترس وبياخد قالب المطاعم.
 - `shared.js`: بيشيل الترس القديم من الديموهات (إلا مع `#keys`) ويعرض صور `media.json`.
 - `realestate/` و`education/`: `core/` + فولدر لكل عميل (`index.html`, `site.js`).
-- `restaurants/`: `core/app.js` + `list.json` + فولدر لكل مطعم (`data.json`). مساعده بيدور في المنيو من غير ذكاء اصطناعي.
+- `restaurants/`: `core/app.js` + `list.json` + فولدر لكل مطعم (`data.json`). مساعده بيستخدم `sales-chat`، ولو فشل بيدوّر في المنيو محليًا.
+
+## المساعد
+دالة واحدة `sales-chat` لكل الأنشطة (الكود في `server/sales-chat.ts`). قواعد كل نوع في `types.json` (`rules`، و`hidePrices` للعقارات) وبتتعدل من الترس. `chat` و`edu-chat` القديمين ما اتلمسوش.
 
 ## الترس
 مفاتيح الذكاء من زر 🔑 في أول شاشة الترس (دالة `admin`).

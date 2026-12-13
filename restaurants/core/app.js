@@ -33,13 +33,20 @@ if(!D){
   w.innerHTML=`<p style="background:#fff3c4;padding:12px;margin:0">دي تجربة. لما الموقع يشتغل فعليًا، الزر هيفتح واتساب المطعم</p><div style="background:#075e54;color:#fff;padding:12px">${esc(D.name)}</div><div style="background:#dcf8c6;margin:12px;padding:12px;border-radius:12px;white-space:pre-wrap">${esc(t)}</div><p class="c">الإجمالي من غير التوصيل • مفيش رسالة اتبعتت</p><p class="c"><button>رجوع للمنيو</button></p>`;
   w.querySelector("button").onclick=()=>w.remove();document.body.append(w)};
  const norm=s=>s.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[؟?.,،!]/g," ").toLowerCase();
- M.querySelector("#as").onclick=()=>{
-  const q=norm(M.querySelector("#ask").value),w=q.split(/\s+/).filter(x=>x.length>2).map(x=>x.replace(/^ال/,""));
+ const local=text=>{
+  const q=norm(text),w=q.split(/\s+/).filter(x=>x.length>2).map(x=>x.replace(/^ال/,""));
   const hit=items.concat().filter(i=>norm(i.name).split(/\s+/).some(t=>w.includes(t.replace(/^ال/,""))));
   const sec=D.sections.find(s=>w.some(x=>norm(s.name).includes(x)));
   const f=a=>a.map(i=>`${i.name}: ${i.price} ج`).join("، ");
-  M.querySelector("#an").textContent=hit.length?f(hit):sec?f(sec.items):/مواعيد|ميعاد|فاتح|بتقفل|بتفتح/.test(q)&&D.hours?D.hours:/عنوان|فين|مكان/.test(q)&&D.address?D.address:/توصيل|دليفري/.test(q)&&D.delivery?D.delivery:/تليفون|رقم/.test(q)?D.phone:"مش عندي المعلومة دي، اسأل المطعم على واتساب";
+  return hit.length?f(hit):sec?f(sec.items):/مواعيد|ميعاد|فاتح|بتقفل|بتفتح/.test(q)&&D.hours?D.hours:/عنوان|فين|مكان/.test(q)&&D.address?D.address:/توصيل|دليفري/.test(q)&&D.delivery?D.delivery:/تليفون|رقم/.test(q)?D.phone:"مش عندي المعلومة دي، اسأل المطعم على واتساب";
  };
+ const hist=[],an=M.querySelector("#an"),inp=M.querySelector("#ask"),btn=M.querySelector("#as");an.style.whiteSpace="pre-wrap";
+ const show=()=>an.textContent=hist.slice(-6).map(h=>(h.role==="user"?"أنت: ":"المساعد: ")+h.text).join("\n\n");
+ const type=(location.href.match(/\/demos\/([a-z0-9-]+)\//)||[])[1]||"restaurants";
+ btn.onclick=async()=>{const q=inp.value.trim();if(!q||btn.disabled)return;btn.disabled=true;inp.value="";hist.push({role:"user",text:q});show();
+  let reply="";try{const r=await fetch(API.replace("rest-admin","sales-chat"),{method:"POST",signal:AbortSignal.timeout(20000),headers:{"Content-Type":"application/json"},body:JSON.stringify({type,site:D,messages:hist.slice(-10)})});const j=await r.json();if(j.ok!==false)reply=j.reply||""}catch{}
+  hist.push({role:"model",text:reply||local(q)});show();btn.disabled=false};
+ inp.onkeydown=e=>{if(e.key==="Enter")btn.click()};
  gear();
 }
 if(!root&&!window.PREVIEW){const h=document.createElement("script");h.src="../../shared.js";document.body.append(h)}
