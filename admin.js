@@ -11,7 +11,8 @@ $("#g").onclick=()=>{P.style.display="block";if(pw)return home();view('<input id
  $("#in").onclick=async()=>{pw=$("#pw").value;const j=await call({action:"check"});if(j.ok&&j.push)return home();say(j.error||"مفتاح جيت هب مالوش صلاحية كتابة على demos");pw=""}};
 const page=(title,body)=>`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head><body>${body}</body></html>\n`;
 function home(){
- view(`<button id="keys">🔑 مفاتيح الذكاء الاصطناعي</button><h3>اختار النشاط</h3>${T.map((t,i)=>`<button data-i="${i}">${esc(t.name)}</button>`).join("")}<hr><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><textarea id="tr" rows="4" placeholder="قواعد المساعد: العميل ده مين؟ يسأله عن إيه؟ وممنوع يقول إيه؟"></textarea><button id="ta">ضيف النوع</button>`);
+ view(`<button id="keys">🔑 مفاتيح الذكاء الاصطناعي</button><h3>اختار النشاط</h3>${T.map((t,i)=>`<button data-i="${i}">${esc(t.name)}</button>`).join("")}<hr><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><textarea id="tr" rows="4" placeholder="قواعد المساعد: العميل ده مين؟ يسأله عن إيه؟ وممنوع يقول إيه؟"></textarea><button id="ta">ضيف النوع</button><hr><button id="ar">🗄 الأرشيف</button>`);
+ $("#ar").onclick=()=>archive();
  P.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>type(T[b.dataset.i]));
  $("#keys").onclick=keys;
  $("#ta").onclick=async()=>{const name=$("#tn").value.trim(),dir=$("#td").value.trim().toLowerCase();
@@ -35,6 +36,17 @@ async function keys(note){
   q(".ts").onclick=async()=>{say("بختبر...");const r=await adm({action:"test",id:c.id});say(r.ok?name+" شغال ✅":name+" فشل ❌ كود "+(r.status||"؟"))};
   q(".rm").onclick=async e=>{const b=e.target;if(!b.dataset.s){b.dataset.s=1;b.textContent="تأكيد الحذف؟";return}const r=await adm({action:"delete",id:c.id});if(r.ok)return keys("اتحذف مفتاح "+name);say("ماتحذفش، جرّب تاني")}});
 }
+async function archive(msg){
+ view('<p>بحمّل...</p>');const j=await call({action:"archive_list"});if(!j.ok)return say(j.error);
+ view(`<button id="back">رجوع</button><h3>الأرشيف</h3>${j.items.length?`<label><input type="checkbox" id="all" style="width:auto"> تحديد الكل</label>${j.items.map(a=>`<label style="display:block;padding:10px;border-bottom:1px solid #ccc"><input type="checkbox" class="s" value="${esc(a.id)}" style="width:auto"> ${esc(a.name)} — ${esc(T.find(t=>t.dir===a.dir)?.name||a.dir)} — فاضل ${a.days} يوم</label>`).join("")}<button id="rs">استرجاع المحدد</button><button id="pg" style="color:#b3261e">حذف نهائي للمحدد</button>`:"<p>الأرشيف فاضي</p>"}`);
+ $("#back").onclick=home;if(msg)say(msg);if(!j.items.length)return;
+ const boxes=[...P.querySelectorAll(".s")];$("#all").onchange=e=>boxes.forEach(b=>b.checked=e.target.checked);
+ let sure="";
+ const run=async(action,done)=>{const ids=boxes.filter(b=>b.checked).map(b=>b.value);if(!ids.length)return say("حدد ديمو الأول");
+  if(action==="purge"&&sure!==ids.join()){sure=ids.join();return say(`هتحذف ${ids.length} نهائيًا. دوس الزرار تاني للتأكيد`)}
+  say("لحظة...");const r=await call({action,ids});r.ok?archive(done):say(r.error)};
+ $("#rs").onclick=()=>run("restore","رجع ✅ اللينك هيشتغل خلال دقيقتين");$("#pg").onclick=()=>run("purge","اتحذف نهائيًا ✅");
+}
 async function list(t){
  if(t.kind==="menu")return(await json(t.dir+"/list.json")||[]).map(r=>[r.slug,r.name]);
  if(t.kind==="education"){const d=new DOMParser().parseFromString(await text("education/index.html"),"text/html");return[...d.querySelectorAll("a")].map(a=>[a.getAttribute("href").replace("/",""),a.textContent])}
@@ -51,7 +63,7 @@ const parse=js=>new Function(js+";return{SITE,UI,FAKE:typeof FAKE=='undefined'?{
 async function edit(t,slug,L){
  const menu=t.kind==="menu",base=t.dir+"/";let S,UI={},FAKE={};
  if(menu)S=slug?await json(base+slug+"/data.json"):{theme:"كحلي",style:"list",sections:[]};
- else{const o=parse(await text(base+(slug||(t.kind==="education"?"tafawoq":"haraa"))+"/site.js"));({UI,FAKE}=o);S=o.SITE;
+ else{const o=parse(await text(base+(slug||L[0][0])+"/site.js"));({UI,FAKE}=o);S=o.SITE;
   if(!slug){S={workerUrl:S.workerUrl,preparedBy:null};UI={sections:[],calls:[],chips:[],img:{}};}}
  const key=menu?"sections":S.courses||t.kind==="education"?"courses":"projects";
  const M=(slug&&await json(base+slug+"/media.json"))||{logo:S.logo,hero:S.hero};M.gallery=M.gallery||[];
@@ -65,8 +77,11 @@ async function edit(t,slug,L){
  ${menu?`<label>الألوان<select id="theme">${opt(["أحمر","أسود وذهبي","أخضر","برتقالي","كحلي","وردي"].map(x=>[x,x]))}</select></label><label>تصميم المكتبة<select id="lib">${opt([["","بدون (الشكل الحالي)"],["1","١. الطلب الخاطف"],["2","٢. الكاشير"],["3","٣. ٣ خطوات"],["4","٤. ابحث واطلب"],["5","٥. الوجبات الأول"],["6","٦. سفرة البيت"],["7","٧. المنيو المطبوع"],["8","٨. قارن واختار"],["9","٩. على قد ميزانيتك"],["10","١٠. عزومة"]])}</select></label><label>الستايل<select id="style">${opt([["list","قايمة"],["grid","كروت"],["classic","كلاسيك"]])}</select></label><label><input type="checkbox" id="live" style="width:auto" ${S.live?"checked":""}> تشغيل فعلي (الزر يفتح واتساب الحقيقي، والرقم مؤكد)</label>`:""}
  ${extra}<div id="it"></div><button id="add">+ ${menu?"قسم":"عنصر"}</button>
  <label>اللوجو<input type="file" id="logo" accept="image/*"></label><label>الصورة الرئيسية<input type="file" id="hero" accept="image/*"></label><label>صور النشاط<input type="file" id="gal" accept="image/*" multiple></label><div id="imgs"></div>
- <button id="go">احفظ وانشر</button><div id="pvb" style="display:none;position:fixed;bottom:0;left:0;right:0;height:45%;background:#fff;border-top:3px solid #0f1a2b"></div>`);
+ <button id="go">احفظ وانشر</button>${slug?'<button id="del" style="color:#b3261e">🗑 احذف (ينقله للأرشيف ٣٠ يوم)</button>':""}<div id="pvb" style="display:none;position:fixed;bottom:0;left:0;right:0;height:45%;background:#fff;border-top:3px solid #0f1a2b"></div>`);
  $("#back").onclick=()=>type(t);
+ let sure=false;if(slug)$("#del").onclick=async()=>{const b=$("#del");if(!sure){sure=true;b.textContent="دوس تاني لتأكيد حذف "+S.name;return}
+  b.disabled=true;say("بحذف...");const j=await call({action:"archive",dir:t.dir,slug,name:S.name});
+  if(j.ok){b.remove();$("#go").remove();say("اتنقل للأرشيف ✅ اللينك هيقف خلال دقيقتين")}else{b.disabled=false;say(j.error)}};
  if(menu){$("#theme").value=S.theme;$("#style").value=S.style;$("#lib").value=S.design||""}
  const items=[],add=(o={})=>{const f=document.createElement("fieldset");f.innerHTML=`<input placeholder="الاسم">${menu?"":'<input placeholder="جملة تعريفية">'}<textarea rows="5" placeholder="${menu?"الصنف - السعر | المكونات (اختياري) | تكفي كام (اختياري)":"كل معلومة في سطر"}"></textarea>${re?'<input placeholder="شروط الدفع (اختياري)"><input placeholder="التسليم (اختياري)">':""}${menu?"":'<label>صورة العنصر<input type="file" accept="image/*"></label><img style="height:60px" hidden><button class="ri" type="button">شيل صورة العنصر</button>'}<button class="del">حذف</button>`;
   const i=f.querySelectorAll("input"),a=f.querySelector("textarea"),r={o,i,a,img:(UI.img||{})[o.name]||""};i[0].value=o.name||"";if(!menu)i[1].value=o.tagline||"";
