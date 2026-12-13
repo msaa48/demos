@@ -93,11 +93,25 @@ async function edit(t,slug,L){
  const render=()=>{try{const{d,s}=collect(true),j=o=>JSON.stringify(o).replace(/</g,"\\u003c"),root=new URL(".",location.href).href,end="</scr"+"ipt>";
   const data=menu?`<script>window.PREVIEW=${j(d)};${end}`:`<script>${siteJs(d).replace(/</g,"\\u003c")}${end}`;
   const f=document.createElement("iframe");f.srcdoc=`<!doctype html><html lang="ar" dir="rtl"><head><base href="${root+base+s}/"><meta name="viewport" content="width=device-width">${menu?"":'<link rel="stylesheet" href="../core/app.css">'}</head><body>${data}<script src="${root}${menu?"restaurants":t.dir}/core/app.js">${end}<script>window.MEDIA=${j(M)};${end}<script src="${root}shared.js">${end}</body></html>`;
-  const box=$("#pvb"),o=box.querySelector("iframe");let y=0;try{y=o.contentWindow.scrollY}catch{}
-  f.onload=()=>f.contentWindow.scrollTo(0,y);f.style.cssText="height:100%;width:100%;background:#fff";box.replaceChildren(f)}catch(e){say(e.message)}};
+  const box=$("#stage"),o=box.querySelector("iframe");let y=0;try{y=o.contentWindow.scrollY}catch{}
+  f.onload=()=>f.contentWindow.scrollTo(0,y);f.style.cssText="border:0;background:#fff;display:block;max-width:none;transform-origin:0 0";const c=document.createElement("div");c.style.cssText="position:relative;overflow:hidden;margin:auto;width:100%;height:100%";c.append(f);box.replaceChildren(c);fit()}catch(e){say(e.message)}};
  let timer;const later=()=>{if($("#pv").checked){clearTimeout(timer);timer=setTimeout(()=>$("#pvb")&&render(),800)}};
- P.oninput=P.onchange=later;P.onclick=e=>{if(e.target.tagName==="BUTTON")later()};
- $("#pv").onchange=()=>{const on=$("#pv").checked;$("#pvb").style.display=on?"block":"none";P.style.bottom=on?"45%":"0";if(on)render();else $("#pvb").textContent=""};
+ const inPv=e=>e.target.closest("#pvb");P.oninput=P.onchange=e=>{if(!inPv(e))later()};P.onclick=e=>{if(e.target.tagName==="BUTTON"&&!inPv(e))later()};
+ $("#pv").onchange=()=>{const on=$("#pv").checked;$("#pvb").style.display=on?"flex":"none";if(on){fit();render()}else{P.style.bottom="0";$("#stage").textContent=""}};
+ const DEV={phone:[390,844],pc:[1280,800]};let zoom=1,pos=null,mode="split";try{mode=localStorage.pvMode||mode}catch{}
+ const box=$("#pvb");box.innerHTML='<div id="bar" style="display:flex;gap:4px;padding:4px;background:#0f1a2b;color:#fff;touch-action:none;cursor:move;align-items:center"><span style="padding:0 6px">✥</span><select id="mode" style="flex:1;min-width:0;margin:0;padding:4px"><option value="split">مقسومة</option><option value="phone">موبايل عائم</option><option value="pc">كمبيوتر عائم</option></select><button type="button" id="zo" style="width:38px;margin:0;padding:4px">−</button><button type="button" id="zi" style="width:38px;margin:0;padding:4px">+</button></div><div id="stage" style="flex:1;overflow:auto;direction:ltr"></div>';
+ $("#mode").value=mode;
+ function fit(){box.style.flexDirection="column";const f=$("#stage iframe"),dev=DEV[mode];P.style.bottom=dev?"0":"45%";
+  $("#zo").hidden=$("#zi").hidden=!dev;
+  if(!dev){Object.assign(box.style,{left:"0",right:"0",bottom:"0",top:"auto",width:"auto",height:"45%",boxShadow:"none",zIndex:2});if(f)Object.assign(f.style,{width:"100%",height:"100%",transform:"none",position:"static"}),f&&Object.assign(f.parentNode.style,{width:"100%",height:"100%"});return}
+  const[W,H]=dev,k=Math.min((innerWidth-24)/W,innerHeight*.55/H)*zoom,w=Math.min(Math.max(W*k,240),innerWidth-8),h=Math.min(H*k+44,innerHeight-8);
+  pos=pos||[8,innerHeight-h-8];const x=Math.max(0,Math.min(pos[0],innerWidth-w)),y=Math.max(0,Math.min(pos[1],innerHeight-h));
+  Object.assign(box.style,{left:x+"px",top:y+"px",right:"auto",bottom:"auto",width:w+"px",height:h+"px",boxShadow:"0 6px 24px #0008",zIndex:2});
+  if(f){Object.assign(f.style,{width:W+"px",height:H+"px",transform:`scale(${k})`,position:"absolute",left:"0",top:"0"});Object.assign(f.parentNode.style,{width:W*k+"px",height:H*k+"px"})}}
+ $("#mode").onchange=()=>{mode=$("#mode").value;zoom=1;pos=null;try{localStorage.pvMode=mode}catch{}$("#stage").textContent="";fit();render()};
+ $("#zi").onclick=()=>{zoom=Math.min(4,zoom*1.25);fit()};$("#zo").onclick=()=>{zoom=Math.max(.5,zoom/1.25);fit()};
+ $("#bar").onpointerdown=e=>{if(!DEV[mode]||e.target.closest("select,button"))return;const r=box.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top,b=$("#bar");b.setPointerCapture(e.pointerId);
+  b.onpointermove=m=>{pos=[m.clientX-dx,m.clientY-dy];fit()};b.onpointerup=b.onpointercancel=()=>b.onpointermove=null};
  $("#go").onclick=async()=>{try{
   const{d,s}=collect(),dir=base+s+"/",files=[],media=JSON.parse(JSON.stringify(M));
   const up=(v,n)=>{if(!v||!v.startsWith("data:"))return v;const name=`img-${n}-${Date.now().toString(36)}.webp`;files.push({path:dir+name,content:v.split(",")[1],encoding:"base64"});return name};
