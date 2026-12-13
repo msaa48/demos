@@ -25,7 +25,7 @@ window.initPages = async (D, col) => {
 .ph .back{position:absolute;z-index:3}
 .hd{background:var(--g,var(--p));color:#fff;display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;border-radius:0 0 26px 26px}
 .hd .lg{width:58px;height:58px;border-width:3px;padding:2px;box-shadow:none}.hd b{flex:1;font-size:1.25rem;text-shadow:0 1px 4px #0006}
-.chat{flex:1 1 0;min-height:0;overflow:auto;padding:24px 16px;display:flex;flex-direction:column;gap:10px}.bub{white-space:pre-wrap;flex-shrink:0}
+.chat{flex:1 1 0;min-height:0;overflow:auto;padding:24px 16px;display:flex;flex-direction:column;gap:10px}.bub{flex-shrink:0}.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0;border-bottom:1px dashed #0002}.row b{white-space:nowrap;color:var(--p)}
 .bub{align-self:flex-start;max-width:85%;background:#fff;color:#222;border:2px solid var(--y,var(--p));border-radius:22px;border-start-start-radius:4px;padding:14px 18px;font-size:1.15rem;line-height:1.8;box-shadow:0 8px 22px #0001}
 .inp{display:flex;gap:8px;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .inp input{flex:1;min-width:0;width:auto;margin:0;background:#fff;color:#222;border:1px solid #0002;border-radius:999px;padding:13px 18px;font:inherit}
@@ -75,12 +75,27 @@ window.initPages = async (D, col) => {
   const box = el("input"), snd = el("button", "", "إرسال"), hist = [];
   box.placeholder = "اكتب سؤالك…"; box.enterKeyHint = "send"; box.setAttribute("aria-label", "سؤالك"); snd.type = "button";
   const say = (cls, text) => { const b = el("div", cls, text); chat.append(b); b.scrollIntoView({ block: "end" }); return b; };
+  // كل سطر لوحده، والصنف الإنجليزي وسعره في سطر واحد (الاسم LTR والسعر جنبه)
+  const fill = (bubble, text) => {
+    bubble.textContent = "";
+    const item = /([A-Za-z][A-Za-z0-9 '&+.\/-]*?)\s*[(:–-]?\s*(?<![A-Za-z0-9])(\d+(?:\.\d+)?)(?![A-Za-z0-9])\s*(?:جنيه|ج(?![\u0621-\u064A]))?\s*\)?/g;
+    const line = t => { t = t.replace(/^[\s،,.؛:)(-]+|[\s،,(-]+$/g, "").replace(/^و$/, "").replace(/\s+و$/, ""); if (t) { const d = el("div", "", t); d.dir = "auto"; bubble.append(d); } };
+    text.split("\n").forEach(l => {
+      let at = 0;
+      for (const x of l.matchAll(item)) {
+        line(l.slice(at, x.index));
+        const row = el("div", "row"), name = el("bdi", "", x[1]); name.dir = "ltr";
+        row.append(name, el("b", "", x[2] + " ج")); bubble.append(row); at = x.index + x[0].length;
+      }
+      line(l.slice(at));
+    });
+  };
   const send = async () => {
     const q = box.value.trim();
     if (!q || snd.disabled || !window.askBot) return;
     snd.disabled = true; box.value = ""; say("bub me", q); hist.push({ role: "user", text: q });
     const wait = say("bub", "…"), reply = await window.askBot(hist, q);
-    wait.textContent = reply; hist.push({ role: "model", text: reply }); snd.disabled = false; wait.scrollIntoView({ block: "end" });
+    fill(wait, reply); hist.push({ role: "model", text: reply }); snd.disabled = false; wait.scrollIntoView({ block: "end" });
   };
   snd.onclick = send; box.onkeydown = e => { if (e.key === "Enter") send(); };
   inp.append(box, snd);

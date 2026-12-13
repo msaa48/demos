@@ -42,7 +42,7 @@ if(!D){
   const q=norm(text),w=q.split(/\s+/).filter(x=>x.length>2).map(x=>x.replace(/^ال/,""));
   const hit=items.concat().filter(i=>norm(i.name).split(/\s+/).some(t=>w.includes(t.replace(/^ال/,""))));
   const sec=D.sections.find(s=>w.some(x=>norm(s.name).includes(x)));
-  const f=a=>a.map(i=>`${i.name}: ${i.price} ج`).join("، ");
+  const f=a=>a.slice(0,4).map(i=>`${i.name}: ${i.price} ج`).join("\n")+(a.length>4?"\nتحب تعرف أكتر؟":"");
   return hit.length?f(hit):sec?f(sec.items):/مواعيد|ميعاد|فاتح|بتقفل|بتفتح/.test(q)&&D.hours?D.hours:/عنوان|فين|مكان/.test(q)&&D.address?D.address:/توصيل|دليفري/.test(q)&&D.delivery?D.delivery:/تليفون|رقم/.test(q)?D.phone:"مش عندي المعلومة دي، اسأل المطعم على واتساب";
  };
  const hist=[],an=M.querySelector("#an"),inp=M.querySelector("#ask"),btn=M.querySelector("#as");an.style.whiteSpace="pre-wrap";
