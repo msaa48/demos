@@ -11,13 +11,29 @@ $("#g").onclick=()=>{P.style.display="block";if(pw)return home();view('<input id
  $("#in").onclick=async()=>{pw=$("#pw").value;const j=await call({action:"check"});if(j.ok&&j.push)return home();say(j.error||"مفتاح جيت هب مالوش صلاحية كتابة على demos");pw=""}};
 const page=(title,body)=>`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head><body>${body}</body></html>\n`;
 function home(){
- view(`<h3>اختار النشاط</h3>${T.map((t,i)=>`<button data-i="${i}">${esc(t.name)}</button>`).join("")}<hr><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><button id="ta">ضيف النوع</button>`);
+ view(`<button id="keys">🔑 مفاتيح الذكاء الاصطناعي</button><h3>اختار النشاط</h3>${T.map((t,i)=>`<button data-i="${i}">${esc(t.name)}</button>`).join("")}<hr><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><button id="ta">ضيف النوع</button>`);
  P.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>type(T[b.dataset.i]));
+ $("#keys").onclick=keys;
  $("#ta").onclick=async()=>{const name=$("#tn").value.trim(),dir=$("#td").value.trim().toLowerCase();
   if(!name||!/^[a-z][a-z0-9-]{2,20}$/.test(dir)||T.some(t=>t.dir===dir))return say("اكتب اسم عربي واسم إنجليزي جديد");
   const next=[...T,{dir,name,kind:"menu"}];say("بنشر...");
   const j=await call({action:"publish",files:[{path:"types.json",content:JSON.stringify(next)},{path:dir+"/list.json",content:"[]"},{path:dir+"/index.html",content:page(name,'<script src="../restaurants/core/app.js" data-root="1"></scr'+'ipt>')}]});
   if(!j.ok)return say(j.error);T=next;home();say("اتضاف ✅ هيظهر في الرئيسية بعد دقيقتين")};
+}
+// مفاتيح الذكاء: دالة admin، مفتاح واحد لكل مزوّد، وبيخدم العقارات والتعليم
+const PV=[["gemini","Google Gemini","https://aistudio.google.com/apikey"],["groq","Groq","https://console.groq.com/keys"],["openrouter","OpenRouter","https://openrouter.ai/keys"],["mistral","Mistral","https://console.mistral.ai/api-keys"],["cerebras","Cerebras","https://cloud.cerebras.ai"],["cohere","Cohere (للتجربة بس)","https://dashboard.cohere.com/api-keys"]];
+const adm=b=>fetch(API+"admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,...b})}).then(r=>r.json()).catch(()=>({error:"net"}));
+async function keys(note){
+ view('<button id="back">رجوع</button><h3>مفاتيح الذكاء الاصطناعي</h3><p>المطاعم مش محتاجة مفاتيح.</p><div id="ks">بحمّل...</div>');$("#back").onclick=home;
+ const box=$("#ks"),j=await adm({action:"list"});if(!box.isConnected)return;
+ if(!j.keys){box.textContent="";return say("المفاتيح ماتحمّلتش، جرّب تاني")}
+ box.innerHTML=PV.map(([id,n,url])=>{const c=j.keys.find(k=>k.provider===id);return`<fieldset data-p="${id}"><legend>${n}</legend><p>${c?"✅ مضاف ••••"+esc(c.tail):"غير مضاف"}</p><input type="password" autocomplete="off" placeholder="الصق المفتاح هنا"><a href="${url}" target="_blank" rel="noopener" style="display:inline;padding:0;background:none;color:#1d3a6e">هات المفتاح من هنا</a><button class="sv">${c?"استبدال":"حفظ"}</button>${c?'<button class="ts">اختبار</button><button class="rm">حذف</button>':""}</fieldset>`}).join("");
+ if(typeof note==="string")say(note);
+ box.querySelectorAll("fieldset").forEach(f=>{const id=f.dataset.p,c=j.keys.find(k=>k.provider===id),q=s=>f.querySelector(s),name=PV.find(p=>p[0]===id)[1];
+  q(".sv").onclick=async()=>{const key=q("input").value.trim();if(!key)return say("الصق المفتاح الأول");say("بحفظ...");const r=await adm({action:"add",provider:id,key});if(r.ok)return keys("اتحفظ مفتاح "+name+" ✅");say(r.error==="bad_key"?"المفتاح شكله غلط":"ماتحفظش، جرّب تاني")};
+  if(!c)return;
+  q(".ts").onclick=async()=>{say("بختبر...");const r=await adm({action:"test",id:c.id});say(r.ok?name+" شغال ✅":name+" فشل ❌ كود "+(r.status||"؟"))};
+  q(".rm").onclick=async e=>{const b=e.target;if(!b.dataset.s){b.dataset.s=1;b.textContent="تأكيد الحذف؟";return}const r=await adm({action:"delete",id:c.id});if(r.ok)return keys("اتحذف مفتاح "+name);say("ماتحذفش، جرّب تاني")}});
 }
 async function list(t){
  if(t.kind==="menu")return(await json(t.dir+"/list.json")||[]).map(r=>[r.slug,r.name]);
@@ -48,7 +64,7 @@ async function edit(t,slug,L){
  ${menu?`<label>الألوان<select id="theme">${opt(["أحمر","أسود وذهبي","أخضر","برتقالي","كحلي","وردي"].map(x=>[x,x]))}</select></label><label>الستايل<select id="style">${opt([["list","قايمة"],["grid","كروت"],["classic","كلاسيك"]])}</select></label><label><input type="checkbox" id="live" style="width:auto" ${S.live?"checked":""}> تشغيل فعلي (الزر يفتح واتساب الحقيقي، والرقم مؤكد)</label>`:""}
  ${extra}<div id="it"></div><button id="add">+ ${menu?"قسم":"عنصر"}</button>
  <label>اللوجو<input type="file" id="logo" accept="image/*"></label><label>الصورة الرئيسية<input type="file" id="hero" accept="image/*"></label><label>صور النشاط<input type="file" id="gal" accept="image/*" multiple></label><div id="imgs"></div>
- <button id="go">احفظ وانشر</button><div id="pvb" style="display:none;position:fixed;bottom:0;left:0;right:0;height:45%;background:#fff;border-top:3px solid #0f1a2b"></div>${slug&&!menu?`<a href="${base+slug}/#keys" target="_blank">مفاتيح الذكاء (افتح الصفحة واضغط ⚙)</a>`:""}`);
+ <button id="go">احفظ وانشر</button><div id="pvb" style="display:none;position:fixed;bottom:0;left:0;right:0;height:45%;background:#fff;border-top:3px solid #0f1a2b"></div>`);
  $("#back").onclick=()=>type(t);
  if(menu){$("#theme").value=S.theme;$("#style").value=S.style}
  const items=[],add=(o={})=>{const f=document.createElement("fieldset");f.innerHTML=`<input placeholder="الاسم">${menu?"":'<input placeholder="جملة تعريفية">'}<textarea rows="5" placeholder="${menu?"كل سطر: الصنف - السعر":"كل معلومة في سطر"}"></textarea>${re?'<input placeholder="شروط الدفع (اختياري)"><input placeholder="التسليم (اختياري)">':""}${menu?"":'<label>صورة العنصر<input type="file" accept="image/*"></label><img style="height:60px" hidden><button class="ri" type="button">شيل صورة العنصر</button>'}<button class="del">حذف</button>`;
