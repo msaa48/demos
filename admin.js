@@ -141,6 +141,6 @@ async function edit(t,slug,L){
    if(!slug)files.push({path:dir+"index.html",content:page("نموذج تجريبي - "+d.name,'<link rel="stylesheet" href="../core/app.css"><script src="site.js"></scr'+'ipt><script src="../core/app.js"></scr'+'ipt>')});
    if(t.kind==="education"){let h=await text("education/index.html");const a=`<a href="${s}/">${esc(d.name)}</a>`,re=new RegExp(`<a href="${s}/">[^<]*</a>`);h=re.test(h)?h.replace(re,()=>a):h.replace("</body>",()=>a+"\n</body>");files.push({path:"education/index.html",content:h})}}
   $("#go").disabled=true;say("بنشر...");const j=await call({action:"publish",files});$("#go").disabled=false;
-  say(j.ok?"اتنشر ✅ استنى دقيقتين وافتح: "+location.href.split(/[?#]/)[0].replace(/index\.html$/,"")+dir:j.error)}catch(e){say(e.message)}};
+  if(!j.ok)return say(j.error);say("اتنشر ✅ استنى دقيقتين وافتح:");const l=document.createElement("a");l.href=location.href.split(/[?#]/)[0].replace(/index\.html$/,"")+dir;l.target="_blank";l.textContent=l.href;l.style.cssText="padding:0;background:none;color:#1d3a6e;direction:ltr;word-break:break-all;text-decoration:underline";$("#m").append(l)}catch(e){say(e.message)}};
 }
 })();
