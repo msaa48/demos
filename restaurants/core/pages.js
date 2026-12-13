@@ -1,0 +1,75 @@
+// صفحات المطعم: الرئيسية (أول ما يفتح) + المنيو (#menu، زي ما هي) + المساعد (#ask، شكل فقط).
+// الرئيسية والمساعد طبقتين فوق المنيو، فالمنيو نفسه ما بيتلمسش. الألوان من متغيرات --p --bg --fg --g --y.
+window.initPages = async (D, col) => {
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const dark = h => { const n = parseInt(h.slice(1), 16); return (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114 < 140; };
+  const css = el("style");
+  css.textContent = `
+.pg{position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);color:var(--fg);display:none}.pg.on{display:flex;flex-direction:column}
+.pg button{font:inherit;cursor:pointer;transform:none}.pg button:focus-visible,#bk:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.pin{width:100%;max-width:620px;margin:0 auto;flex:1 0 auto;display:flex;flex-direction:column}
+.ph{position:relative;flex:1 0 auto;min-height:440px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:24px 20px 46px;color:#fff;overflow:hidden;background:radial-gradient(circle at 75% 18%,#ffffff38,transparent 45%),linear-gradient(160deg,var(--p),color-mix(in srgb,var(--p) 35%,#000))}
+.ph>img.cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:zm 9s ease-out both}
+.ph:after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 35%,#000a 68%,#000e)}
+.ph>*:not(.cv){position:relative;z-index:1}
+.lg{width:112px;height:112px;border-radius:50%;object-fit:contain;background:#fff;padding:4px;border:4px solid var(--y,#fff);box-shadow:0 10px 30px #0008}
+.ph h1{margin:12px 0 0;font-size:2.3rem;line-height:1.35;text-wrap:balance;text-shadow:0 3px 14px #000a;color:#fff}
+.ph p{margin:4px 0 0;font-size:1.05rem;line-height:1.7;max-width:30ch;text-shadow:0 2px 8px #000c}
+.ac{position:relative;z-index:2;margin-top:-26px;border-radius:28px 28px 0 0;background:var(--bg);padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:14px}
+.pg .go{min-height:66px;border-radius:20px;font-size:1.3rem;font-weight:800;border:0;box-shadow:none}
+.pg .go.a{background:var(--p);color:#fff;box-shadow:0 10px 24px color-mix(in srgb,var(--p) 40%,transparent)}
+.pg .go.b2{background:var(--y,transparent);color:var(--yt,var(--fg));border:3px solid var(--y,var(--p))}
+.pg .go:active{translate:0 2px}
+.dm{margin:0;text-align:center;font-size:.75rem;opacity:.65}
+.pg .back,#bk{background:#fff;color:#1d1d1d;border:0;border-radius:999px;padding:8px 16px;min-height:40px;font-weight:700;box-shadow:0 3px 12px #0005}
+.ph .back{position:absolute;z-index:3}
+.hd{background:var(--g,var(--p));color:#fff;display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;border-radius:0 0 26px 26px}
+.hd .lg{width:58px;height:58px;border-width:3px;padding:2px;box-shadow:none}.hd b{flex:1;font-size:1.25rem;text-shadow:0 1px 4px #0006}
+.chat{flex:1;padding:24px 16px;display:flex;flex-direction:column;justify-content:flex-end}
+.bub{align-self:flex-start;max-width:85%;background:#fff;color:#222;border:2px solid var(--y,var(--p));border-radius:22px;border-start-start-radius:4px;padding:14px 18px;font-size:1.15rem;line-height:1.8;box-shadow:0 8px 22px #0001}
+.inp{display:flex;gap:8px;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.inp span{flex:1;background:#fff;color:#777;border:1px solid #0002;border-radius:999px;padding:13px 18px}
+.inp i{font-style:normal;background:var(--p);color:#fff;border-radius:999px;padding:13px 20px;font-weight:800}
+#bk{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));inset-inline-start:10px;z-index:8;font:700 .95rem inherit;font-family:inherit;cursor:pointer;display:none}
+@keyframes zm{from{transform:scale(1.12)}to{transform:none}}@media (prefers-reduced-motion:reduce){.ph>img.cv{animation:none}}`;
+  document.head.append(css);
+  const root = document.documentElement.style;
+  if (col.g) root.setProperty("--g", col.g);
+  if (col.y) { root.setProperty("--y", col.y); root.setProperty("--yt", dark(col.y) ? "#fff" : "#221a10"); }
+
+  const home = el("section", "pg"), ask = el("section", "pg");
+  const btn = (cls, text, to) => { const b = el("button", cls, text); b.type = "button"; b.onclick = () => { location.hash = to; }; return b; };
+  // تتحط فورًا عشان المنيو ما يبانش لحظة قبل الرئيسية
+  document.body.append(home, ask);
+  const bk = btn("", "رجوع", ""); bk.id = "bk"; document.body.append(bk);
+  const show = () => {
+    const h = location.hash, menu = h === "#menu";
+    home.classList.toggle("on", !menu && h !== "#ask");
+    ask.classList.toggle("on", h === "#ask");
+    bk.style.display = menu ? "block" : "none";
+    document.body.style.overflow = menu ? "" : "hidden";
+    document.body.style.paddingTop = menu ? "46px" : "";
+    window.scrollTo(0, 0);
+  };
+  addEventListener("hashchange", show); show();
+
+  const m = window.MEDIA || await fetch("media.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+  const img = (src, cls) => { const i = el("img", cls); i.src = src; i.alt = ""; i.onerror = () => i.remove(); return i; };
+  const logo = m.logo || D.logo, hero = m.hero || D.hero;
+
+  const top = el("div", "ph"), acts = el("div", "ac"), in1 = el("div", "pin");
+  if (hero) top.append(img(hero, "cv"));
+  if (logo) top.append(img(logo, "lg"));
+  top.append(el("h1", "", D.name));
+  if (D.about) top.append(el("p", "", D.about));
+  acts.append(btn("go a", "اطلب من المنيو", "menu"), btn("go b2", "اطلب من المساعد", "ask"));
+  if (D.live !== true || !D.whatsapp) acts.append(el("p", "dm", "ده نموذج تجريبي، مش الموقع الرسمي للمطعم"));
+  in1.append(top, acts); home.append(in1);
+
+  const head = el("div", "hd"), chat = el("div", "chat"), inp = el("div", "inp"), in2 = el("div", "pin");
+  if (logo) head.append(img(logo, "lg"));
+  head.append(el("b", "", D.name), btn("back", "رجوع", ""));
+  chat.append(el("div", "bub", D.askLine || "اسألني عن أي حاجة في المنيو"));
+  inp.append(el("span", "", "اكتب سؤالك…"), el("i", "", "إرسال"));
+  in2.append(head, chat, inp); ask.append(in2);
+};

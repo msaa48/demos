@@ -53,6 +53,7 @@ if(!D){
   hist.push({role:"model",text:reply||local(q)});show();btn.disabled=false};
  inp.onkeydown=e=>{if(e.key==="Enter")btn.click()};
  gear();
+ const pg=document.createElement("script");pg.src=new URL("pages.js",ME).href;pg.onload=()=>initPages(D,{g:cg,y:cy});document.body.append(pg);
  if(D.design){const h=document.createElement("script");h.src=new URL("designs.js",ME).href;h.onload=()=>{applyDesign(+D.design,M,D.photos||{});const k=document.createElement("script");k.src=new URL("skins.js",ME).href;k.onload=()=>applySkin(+D.design,M,D);document.body.append(k)};document.body.append(h)}
 }
 if(!root&&!window.PREVIEW){const h=document.createElement("script");h.src="../../shared.js";document.body.append(h)}

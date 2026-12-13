@@ -67,7 +67,8 @@ async function edit(t,slug,L){
   if(!slug){S={workerUrl:S.workerUrl,preparedBy:null};UI={sections:[],calls:[],chips:[],img:{}};}}
  const key=menu?"sections":S.courses||t.kind==="education"?"courses":"projects";
  const M=(slug&&await json(base+slug+"/media.json"))||{logo:S.logo,hero:S.hero};M.gallery=M.gallery||[];
- const fields=[["name","الاسم"],["about","نبذة"],["phone","التليفون"],["whatsapp","الواتساب"],["address","العنوان"],...(menu?[["hours","المواعيد"],["delivery","التوصيل"]]:[])];
+ const fields=[["name","الاسم"],["about","نبذة"],["phone","التليفون"],["whatsapp","الواتساب"],["address","العنوان"],...(menu?[["hours","المواعيد"],["delivery","التوصيل"],["askLine","جملة المساعد"]]:[])];
+ if(menu)S.askLine=S.askLine||"اسألني عن أي حاجة في المنيو";
  const re=t.kind==="realestate",mix=(a,b,k)=>"#"+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,"0")).join("");
  if(!menu&&!window.THEMES)await new Promise((ok,no)=>{const e=document.createElement("script");e.src=base+"core/themes.js";e.onload=ok;e.onerror=no;document.head.append(e)});
  const V=UI.vars||{},C=[["n","اللون الأساسي","#1d3a6e"],["n2","اللون الأغمق","#12254a"],["gd","لون التمييز","#f2a93b"]].map(([k,n,d])=>[k,n,/^#[0-9a-f]{6}$/i.test(V[k])?V[k]:d]);
@@ -101,7 +102,7 @@ async function edit(t,slug,L){
   const sel=$("#pn_i"),fill=()=>{const v=sel.value;sel.innerHTML=opt([["","اختار الصنف"],...names().map(x=>[x,x+(PH[x]?" ✓":"")])]);sel.value=v};
   const list=()=>{$("#pn_l").textContent="";for(const[k,v]of Object.entries(PH)){const d=document.createElement("div");d.innerHTML=`<img style="height:50px" src="${v.startsWith("data:")?v:base+slug+"/"+esc(v)}"> ${esc(k)}<button type="button">شيل</button>`;d.querySelector("button").onclick=()=>{delete PH[k];list();fill()};$("#pn_l").append(d)}};
   sel.onfocus=fill;fill();list();$("#pn_f").onchange=async e=>{if(!sel.value)return say("اختار الصنف الأول");PH[sel.value]=await pic(e.target.files[0],600);e.target.value="";list();fill()}}
- for(const k of["logo","hero"])$("#"+k).onchange=async e=>{M[k]=await pic(e.target.files[0],k==="logo"?400:1200);thumbs()};
+ for(const k of["logo","hero"])$("#"+k).onchange=async e=>{M[k]=await pic(e.target.files[0],k==="logo"?400:1600);thumbs()};
  $("#gal").onchange=async e=>{for(const f of e.target.files)M.gallery.push(await pic(f,900));e.target.value="";thumbs()};
  const num=s=>s.replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));
  let auto="";
@@ -133,7 +134,7 @@ async function edit(t,slug,L){
  const siteJs=d=>`const SITE = ${JSON.stringify(d,null,2)};\n\nconst UI = ${JSON.stringify(UI,null,2)};\n\nconst FAKE = ${JSON.stringify(FAKE,null,2)};\n`;
  const render=()=>{try{const{d,s}=collect(true),j=o=>JSON.stringify(o).replace(/</g,"\\u003c"),root=new URL(".",location.href).href,end="</scr"+"ipt>";
   const data=menu?`<script>window.PREVIEW=${j(d)};${end}`:`<script>${siteJs(d).replace(/</g,"\\u003c")}${end}`;
-  const f=document.createElement("iframe");f.srcdoc=`<!doctype html><html lang="ar" dir="rtl"><head><base href="${root+base+s}/"><meta name="viewport" content="width=device-width">${menu?"":'<link rel="stylesheet" href="../core/app.css">'}</head><body>${data}<script src="${root}${menu?"restaurants":t.dir}/core/app.js">${end}<script>window.MEDIA=${j(M)};${end}<script src="${root}shared.js">${end}</body></html>`;
+  const f=document.createElement("iframe");f.srcdoc=`<!doctype html><html lang="ar" dir="rtl"><head><base href="${root+base+s}/"><meta name="viewport" content="width=device-width">${menu?"":'<link rel="stylesheet" href="../core/app.css">'}</head><body>${data}<script>window.MEDIA=${j(M)};${end}<script src="${root}${menu?"restaurants":t.dir}/core/app.js">${end}<script src="${root}shared.js">${end}</body></html>`;
   const box=$("#stage"),o=box.querySelector("iframe");let y=0;try{y=o.contentWindow.scrollY}catch{}
   f.onload=()=>f.contentWindow.scrollTo(0,y);f.style.cssText="border:0;background:#fff;display:block;max-width:none;transform-origin:0 0";const c=document.createElement("div");c.style.cssText="position:relative;overflow:hidden;margin:auto;width:100%;height:100%";c.append(f);box.replaceChildren(c);fit()}catch(e){say(e.message)}};
  let timer;const later=()=>{if($("#pv").checked){clearTimeout(timer);timer=setTimeout(()=>$("#pvb")&&render(),800)}};
