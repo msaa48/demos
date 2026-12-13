@@ -423,3 +423,4 @@ $("fs").onclick = () => {
 };
 
 ;(function(){var h=document.createElement("script");h.src="../../shared.js";document.body.appendChild(h)})();
+;(function(){if(!SITE.design)return;var me=document.currentScript.src,h=document.createElement("script");h.src=me.replace("app.js","designs.js");document.body.appendChild(h)})();
