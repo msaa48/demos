@@ -39,17 +39,25 @@ async function edit(t,slug,L){
  const key=menu?"sections":S.courses||t.kind==="education"?"courses":"projects";
  const M=(slug&&await json(base+slug+"/media.json"))||{logo:S.logo,hero:S.hero};M.gallery=M.gallery||[];
  const fields=[["name","الاسم"],["about","نبذة"],["phone","التليفون"],["whatsapp","الواتساب"],["address","العنوان"],...(menu?[["hours","المواعيد"],["delivery","التوصيل"]]:[])];
+ const re=t.kind==="realestate",mix=(a,b,k)=>"#"+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,"0")).join("");
+ if(!menu&&!window.THEMES)await new Promise((ok,no)=>{const e=document.createElement("script");e.src=base+"core/themes.js";e.onload=ok;e.onerror=no;document.head.append(e)});
+ const V=UI.vars||{},C=[["n","اللون الأساسي","#1d3a6e"],["n2","اللون الأغمق","#12254a"],["gd","لون التمييز","#f2a93b"]].map(([k,n,d])=>[k,n,/^#[0-9a-f]{6}$/i.test(V[k])?V[k]:d]);
+ const extra=menu?"":`${[["short","الاسم القصير (اللوجو)",UI.short],["sub","الوصف تحت الاسم",UI.sub],["chips","الشرائح (مفصولة بفاصلة)",(UI.chips||[]).join("، ")],...(re?[["phone2","تليفون تاني",S.phone2]]:[])].map(([k,n,v])=>`<label>${n}<input id="x_${k}" value="${esc(v)}"></label>`).join("")}
+ ${C.map(([k,n,v])=>`<label>${n}<input type="color" id="c_${k}" value="${v}" style="height:44px"></label>`).join("")}<label>التصميم<select id="design">${opt([["","زي ما هو"],["0","العادي"],...Array.from({length:THEMES.count},(_,i)=>[i+1,"تصميم "+(i+1)])])}</select></label>`;
  view(`<button id="back">رجوع</button>${slug?"":'<input id="slug" placeholder="اسم اللينك بالإنجليزي (اختياري)">'}${fields.map(([k,n])=>`<label>${n}<input id="f_${k}" value="${esc(S[k])}"></label>`).join("")}
  ${menu?`<label>الألوان<select id="theme">${opt(["أحمر","أسود وذهبي","أخضر","برتقالي","كحلي","وردي"].map(x=>[x,x]))}</select></label><label>الستايل<select id="style">${opt([["list","قايمة"],["grid","كروت"],["classic","كلاسيك"]])}</select></label><label><input type="checkbox" id="live" style="width:auto" ${S.live?"checked":""}> تشغيل فعلي (الزر يفتح واتساب الحقيقي، والرقم مؤكد)</label>`:""}
- <div id="it"></div><button id="add">+ ${menu?"قسم":"عنصر"}</button>
+ ${extra}<div id="it"></div><button id="add">+ ${menu?"قسم":"عنصر"}</button>
  <label>اللوجو<input type="file" id="logo" accept="image/*"></label><label>الصورة الرئيسية<input type="file" id="hero" accept="image/*"></label><label>صور النشاط<input type="file" id="gal" accept="image/*" multiple></label><div id="imgs"></div>
- <button id="pv">معاينة</button><button id="go">احفظ وانشر</button><div id="pvb"></div>${slug&&!menu?`<a href="${base+slug}/#keys" target="_blank">إعدادات متقدمة ومفاتيح الذكاء</a>`:""}`);
+ <button id="pv">معاينة</button><button id="go">احفظ وانشر</button><div id="pvb"></div>${slug&&!menu?`<a href="${base+slug}/#keys" target="_blank">مفاتيح الذكاء (افتح الصفحة واضغط ⚙)</a>`:""}`);
  $("#back").onclick=()=>type(t);
  if(menu){$("#theme").value=S.theme;$("#style").value=S.style}
- const items=[],add=(o={})=>{const f=document.createElement("fieldset");f.innerHTML=`<input placeholder="الاسم">${menu?"":'<input placeholder="جملة تعريفية">'}<textarea rows="5" placeholder="${menu?"كل سطر: الصنف - السعر":"كل معلومة في سطر"}"></textarea><button>حذف</button>`;
-  const i=f.querySelectorAll("input"),a=f.querySelector("textarea"),r={o,i,a};i[0].value=o.name||"";if(!menu)i[1].value=o.tagline||"";
+ const items=[],add=(o={})=>{const f=document.createElement("fieldset");f.innerHTML=`<input placeholder="الاسم">${menu?"":'<input placeholder="جملة تعريفية">'}<textarea rows="5" placeholder="${menu?"كل سطر: الصنف - السعر":"كل معلومة في سطر"}"></textarea>${re?'<input placeholder="شروط الدفع (اختياري)"><input placeholder="التسليم (اختياري)">':""}${menu?"":'<label>صورة العنصر<input type="file" accept="image/*"></label><img style="height:60px" hidden><button class="ri" type="button">شيل صورة العنصر</button>'}<button class="del">حذف</button>`;
+  const i=f.querySelectorAll("input"),a=f.querySelector("textarea"),r={o,i,a,img:(UI.img||{})[o.name]||""};i[0].value=o.name||"";if(!menu)i[1].value=o.tagline||"";
   a.value=menu?(o.items||[]).map(x=>x.name+" - "+x.price).join("\n"):(o.facts||[]).join("\n");
-  f.querySelector("button").onclick=()=>{f.remove();items.splice(items.indexOf(r),1)};items.push(r);$("#it").append(f)};
+  if(re){i[2].value=o.payment||"";i[3].value=o.delivery||""}
+  if(!menu){const im=f.querySelector("img"),show=()=>{im.hidden=!r.img;if(r.img)im.src=r.img.startsWith("data:")||/^https?:/.test(r.img)?r.img:base+slug+"/"+r.img};show();
+   f.querySelector("[type=file]").onchange=async e=>{r.img=await pic(e.target.files[0],900);show()};f.querySelector(".ri").onclick=()=>{r.img="";show()}}
+  f.querySelector(".del").onclick=()=>{f.remove();items.splice(items.indexOf(r),1)};items.push(r);$("#it").append(f)};
  (S[key]||[]).forEach(add);if(!slug)add();$("#add").onclick=()=>add();
  const pic=async(f,max)=>{const b=await createImageBitmap(f),k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);return c.toDataURL("image/webp",.8)};
  const thumbs=()=>{const box=$("#imgs");box.textContent="";[["logo",M.logo],["hero",M.hero],...M.gallery.map((g,i)=>[i,g])].forEach(([k,v])=>{if(!v)return;const d=document.createElement("div");d.innerHTML=`<img style="height:60px" src="${v.startsWith("data:")?v:base+slug+"/"+esc(v)}"><button>شيل الصورة</button>`;d.querySelector("button").onclick=()=>{typeof k==="number"?M.gallery.splice(k,1):M[k]="";thumbs()};box.append(d)})};
@@ -64,13 +72,18 @@ async function edit(t,slug,L){
   if(!d.name)throw Error("اكتب الاسم");
   d[key]=items.filter(r=>r.i[0].value.trim()).map(r=>{const o={...r.o,name:r.i[0].value.trim()},lines=r.a.value.split("\n").map(x=>x.trim()).filter(Boolean);
    if(menu)o.items=lines.map(l=>{const m=num(l).match(/^(.+?)\s*[-–|:=]\s*(\d+(\.\d+)?)\s*(ج|جنيه)?$/);if(!m)throw Error("السطر ده محتاج سعر: "+l);return{name:m[1].trim(),price:+m[2]}});
-   else{o.facts=lines;const g=r.i[1].value.trim();if(g)o.tagline=g;else delete o.tagline}return o});
+   else{o.facts=lines;const g=r.i[1].value.trim();if(g)o.tagline=g;else delete o.tagline;if(re)[["payment",2],["delivery",3]].forEach(([k,n])=>{const v=r.i[n].value.trim();if(v)o[k]=v;else delete o[k]})}return o});
   if(!d[key].length)throw Error("ضيف عنصر واحد على الأقل");
   const s=slug||$("#slug").value.trim().toLowerCase()||auto||(auto="d-"+Date.now().toString(36));
   if(!/^[a-z0-9][a-z0-9-]{1,29}$/.test(s)||s==="core"||!slug&&L.some(x=>x[0]===s))throw Error("اسم اللينك غلط أو مستخدم");
   delete d.logo;delete d.hero;
   if(menu){d.slug=s;d.theme=$("#theme").value;d.style=$("#style").value;d.live=$("#live").checked;if(d.live&&(d.whatsapp.length<11||d.whatsapp.startsWith("201000000")))throw Error("حط رقم واتساب المطعم المؤكد")}
-  else{UI={...UI,slug:s,short:UI.short||d.name};if(!slug){UI.sub=d.address;UI.chips=d[key].slice(0,4).map(x=>x.name)}}
+  else{const x=k=>$("#x_"+k).value.trim();UI={...UI,slug:s,short:x("short")||d.name,sub:x("sub")};
+   UI.chips=x("chips")?x("chips").split(/[,،]/).map(v=>v.trim()).filter(Boolean):d[key].slice(0,4).map(v=>v.name);
+   if(re){const p=num(x("phone2")).replace(/\D/g,"");if(p){d.phone2=p;if(!(UI.calls||[]).some(c=>c.phone==="phone2"))UI.calls=[...(UI.calls||[]),{label:"اتصل بالخط التاني",phone:"phone2"}]}else{delete d.phone2;UI.calls=(UI.calls||[]).filter(c=>c.phone!=="phone2")}if(!slug)UI.badges=d[key].some(v=>v.payment||v.delivery)}
+   if(!slug||C.some(([k,,v])=>$("#c_"+k).value!==v)){const[n,n2,gd]=C.map(([k])=>$("#c_"+k).value);UI.vars={...UI.vars,n,n2,gd,g2:gd,bg:mix(n,"#ffffff",.95),t:mix(n,"#000000",.62),h:mix(n,"#ffffff",.13),lt:mix(n,"#ffffff",.94)}}
+   const z=$("#design").value;if(z==="0"){UI.css="";delete UI.theme}else if(z){UI.css=THEMES.css(z-1);UI.theme=+z}
+   UI.img={...UI.img};(S[key]||[]).forEach(o=>delete UI.img[o.name]);items.forEach(r=>{const n=r.i[0].value.trim();if(n&&r.img)UI.img[n]=r.img})}
   return{d,s};
  }
  const siteJs=d=>`const SITE = ${JSON.stringify(d,null,2)};\n\nconst UI = ${JSON.stringify(UI,null,2)};\n\nconst FAKE = ${JSON.stringify(FAKE,null,2)};\n`;
@@ -86,7 +99,7 @@ async function edit(t,slug,L){
   if(menu){files.push({path:dir+"data.json",content:JSON.stringify(d)});
    const l=await json(base+"list.json")||[],it={slug:s,name:d.name},i=l.findIndex(x=>x.slug===s);i<0?l.push(it):l[i]=it;files.push({path:base+"list.json",content:JSON.stringify(l)});
    if(!slug)files.push({path:dir+"index.html",content:page(d.name,`<script src="${t.dir==="restaurants"?"..":"../../restaurants"}/core/app.js"></scr`+"ipt>")})}
-  else{files.push({path:dir+"site.js",content:siteJs(d)});
+  else{Object.keys(UI.img).forEach((k,n)=>UI.img[k]=up(UI.img[k],"p"+n));files.push({path:dir+"site.js",content:siteJs(d)});
    if(t.kind==="realestate")files.push({path:dir+"site.json",content:JSON.stringify({SITE:d,UI,FAKE},null,2)});
    if(!slug)files.push({path:dir+"index.html",content:page("نموذج تجريبي - "+d.name,'<link rel="stylesheet" href="../core/app.css"><script src="site.js"></scr'+'ipt><script src="../core/app.js"></scr'+'ipt>')});
    if(t.kind==="education"){let h=await text("education/index.html");const a=`<a href="${s}/">${esc(d.name)}</a>`,re=new RegExp(`<a href="${s}/">[^<]*</a>`);h=re.test(h)?h.replace(re,()=>a):h.replace("</body>",()=>a+"\n</body>");files.push({path:"education/index.html",content:h})}}
