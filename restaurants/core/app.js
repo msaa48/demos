@@ -43,12 +43,28 @@ if(!D){
   const hit=items.concat().filter(i=>norm(i.name).split(/\s+/).some(t=>w.includes(t.replace(/^ال/,""))));
   const sec=D.sections.find(s=>w.some(x=>norm(s.name).includes(x)));
   const f=a=>a.slice(0,4).map(i=>`${i.name}: ${i.price} ج`).join("\n")+(a.length>4?"\nتحب تعرف أكتر؟":"");
-  return hit.length?f(hit):sec?f(sec.items):/مواعيد|ميعاد|فاتح|بتقفل|بتفتح/.test(q)&&D.hours?D.hours:/عنوان|فين|مكان/.test(q)&&D.address?D.address:/توصيل|دليفري/.test(q)&&D.delivery?D.delivery:/تليفون|رقم/.test(q)?D.phone:"مش عندي المعلومة دي، اسأل المطعم على واتساب";
+  return hit.length?f(hit):sec?f(sec.items):/مواعيد|ميعاد|فاتح|بتقفل|بتفتح/.test(q)&&D.hours?D.hours:/عنوان|فين|مكان/.test(q)&&D.address?D.address:/توصيل|دليفري/.test(q)&&D.delivery?D.delivery:/تليفون|رقم/.test(q)?D.phone:`معنديش المعلومة دي. ${contact()}`;
  };
  const hist=[],an=M.querySelector("#an"),inp=M.querySelector("#ask"),btn=M.querySelector("#as");an.style.whiteSpace="pre-wrap";
  const show=()=>an.textContent=hist.slice(-6).map(h=>(h.role==="user"?"أنت: ":"المساعد: ")+h.text).join("\n\n");
  const type=(location.href.match(/\/demos\/([a-z0-9-]+)\//)||[])[1]||"restaurants";
- const askBot=async(h,q)=>{let reply="";try{const r=await fetch(API.replace("rest-admin","sales-chat"),{method:"POST",signal:AbortSignal.timeout(20000),headers:{"Content-Type":"application/json"},body:JSON.stringify({type,site:D,messages:h.slice(-10)})});const j=await r.json();if(j.ok!==false)reply=j.reply||""}catch{}return reply||local(q)};
+ // أسئلة الخدمة بتترد من بيانات المطعم بس، من غير الذكاء، عشان ما يألّفش
+ const contact=()=>{const w=(D.whatsapp||"").replace(/^20/,"0"),p=D.phone||"";return p&&w&&p!==w?`كلّم المطعم على ${p} أو واتساب ${w}`:p||w?`كلّم المطعم تليفون أو واتساب على ${p||w}`:"اسأل المطعم مباشرة"};
+ const SVC=/استلام|استلم|تيك ?اواي|من الفرع|تحضير|تجهيز|يجهز|جاهز|وقت قد|مواعيد|ميعاد|فاتح|بتقفل|بتفتح|شغالين|توصيل|دليفري|بتوصل|توصلوا|مناطق|اقل (مبلغ|طلب|اوردر)|حد ادني|مينيمم|تليفون|رقمكم|رقم المطعم|الرقم|موبايل|صاله|ترابيزه|اقعد|حجز|احجز|سفري|شحن|فيزا|الدفع/;
+ const service=q=>{const t=norm(q),out=[];let miss=false;const add=(re,v)=>{if(re.test(t))v?out.push(v):miss=true};
+  if(!SVC.test(t))return "";
+  add(/استلام|استلم|تيك ?اواي|من الفرع|سفري/,D.pickup&&`الاستلام من الفرع ${D.pickup}`);
+  add(/تحضير|تجهيز|يجهز|جاهز|وقت قد/,"");
+  add(/مواعيد|ميعاد|فاتح|بتقفل|بتفتح|شغالين/,D.hours&&`مواعيد العمل: ${D.hours}`);
+  if(/توصيل|دليفري|بتوصل|توصلوا|مناطق/.test(t)){const v=[D.delivery,D.areas&&`مناطق التوصيل: ${D.areas}`].filter(Boolean);if(/بكام|سعر|رسوم|مصاريف/.test(t)&&!D.delivery||!v.length)miss=true;else out.push(...v)}
+  add(/اقل (مبلغ|طلب|اوردر)|حد ادني|مينيمم/,D.minOrder&&`أقل مبلغ للطلب: ${D.minOrder}`);
+  add(/تليفون|رقمكم|رقم المطعم|الرقم|موبايل/,D.phone&&`رقم المطعم: ${D.phone}`);
+  add(/صاله|ترابيزه|اقعد|حجز|احجز|شحن|فيزا|الدفع/,"");
+  if(miss)out.push(`معنديش المعلومة دي. ${contact()}`);
+  return out.join("\n")};
+ // أي جملة خدمة يقولها الذكاء من نفسه بتتشال
+ const clean=r=>r.split("\n").map(l=>l.split(/(?<=[.!؟?])\s+/).filter(x=>!SVC.test(norm(x))).join(" ")).filter(x=>x.trim()).join("\n");
+ const askBot=async(h,q)=>{const s=service(q);if(s)return s;let reply="";try{const r=await fetch(API.replace("rest-admin","sales-chat"),{method:"POST",signal:AbortSignal.timeout(20000),headers:{"Content-Type":"application/json"},body:JSON.stringify({type,site:D,messages:h.slice(-10)})});const j=await r.json();if(j.ok!==false)reply=j.reply||""}catch{}return clean(reply)||local(q)};
  window.askBot=askBot;
  btn.onclick=async()=>{const q=inp.value.trim();if(!q||btn.disabled)return;btn.disabled=true;inp.value="";hist.push({role:"user",text:q});show();
   hist.push({role:"model",text:await askBot(hist,q)});show();btn.disabled=false};
