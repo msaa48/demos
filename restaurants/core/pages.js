@@ -25,7 +25,7 @@ window.initPages = async (D, col) => {
 .ph .back{position:absolute;z-index:3}
 .hd{background:var(--g,var(--p));color:#fff;display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;border-radius:0 0 26px 26px}
 .hd .lg{width:58px;height:58px;border-width:3px;padding:2px;box-shadow:none}.hd b{flex:1;font-size:1.25rem;text-shadow:0 1px 4px #0006}
-.chat{flex:1 1 0;min-height:0;overflow:auto;padding:24px 16px;display:flex;flex-direction:column;gap:10px}.bub{flex-shrink:0}.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0;border-bottom:1px dashed #0002}.row b{white-space:nowrap;color:var(--p)}
+.chat{flex:1 1 0;min-height:0;overflow:auto;padding:24px 16px;display:flex;flex-direction:column;gap:10px}.bub{flex-shrink:0}.pg .order{margin:0 16px;min-height:46px;flex-shrink:0;border:0;border-radius:999px;background:var(--y,var(--p));color:var(--yt,#fff);font-weight:800}.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0;border-bottom:1px dashed #0002}.row b{white-space:nowrap;color:var(--p)}
 .bub{align-self:flex-start;max-width:85%;background:#fff;color:#222;border:2px solid var(--y,var(--p));border-radius:22px;border-start-start-radius:4px;padding:14px 18px;font-size:1.15rem;line-height:1.8;box-shadow:0 8px 22px #0001}
 .inp{display:flex;gap:8px;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .inp input{flex:1;min-width:0;width:auto;margin:0;background:#fff;color:#222;border:1px solid #0002;border-radius:999px;padding:13px 18px;font:inherit}
@@ -95,9 +95,10 @@ window.initPages = async (D, col) => {
     if (!q || snd.disabled || !window.askBot) return;
     snd.disabled = true; box.value = ""; say("bub me", q); hist.push({ role: "user", text: q });
     const wait = say("bub", "…"), reply = await window.askBot(hist, q);
-    fill(wait, reply); hist.push({ role: "model", text: reply }); snd.disabled = false; wait.scrollIntoView({ block: "end" });
+    fill(wait, reply); order.style.display = "block"; hist.push({ role: "model", text: reply }); snd.disabled = false; wait.scrollIntoView({ block: "end" });
   };
   snd.onclick = send; box.onkeydown = e => { if (e.key === "Enter") send(); };
   inp.append(box, snd);
-  in2.append(head, chat, inp); ask.append(in2);
+  const order = btn("order", "اطلب من المنيو", "menu"); order.style.display = "none";
+  in2.append(head, chat, order, inp); ask.append(in2);
 };

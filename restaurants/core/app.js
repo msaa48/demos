@@ -64,7 +64,9 @@ if(!D){
   return out.join("\n")};
  // أي جملة خدمة يقولها الذكاء من نفسه بتتشال
  const clean=r=>r.split("\n").map(l=>l.split(/(?<=[.!؟?])\s+/).filter(x=>!SVC.test(norm(x))).join(" ")).filter(x=>x.trim()).join("\n");
- const askBot=async(h,q)=>{const s=service(q);if(s)return s;let reply="";try{const r=await fetch(API.replace("rest-admin","sales-chat"),{method:"POST",signal:AbortSignal.timeout(20000),headers:{"Content-Type":"application/json"},body:JSON.stringify({type,site:D,messages:h.slice(-10)})});const j=await r.json();if(j.ok!==false)reply=j.reply||""}catch{}return clean(reply)||local(q)};
+ // لو الذكاء وقع: رشّح من المنيو بدل «معنديش»
+ const pick=q=>/رشح|جعان|اكل|احسن|حلو|تنصح|عايز|اطلب/.test(norm(q))&&items.length?"أرشّحلك دول:\n"+items.slice(0,3).map(i=>`${i.name}: ${i.price} ج`).join("\n")+"\nتحب تعرف أكتر؟":"";
+ const askBot=async(h,q)=>{const s=service(q);if(s)return s;let reply="";try{const r=await fetch(API.replace("rest-admin","sales-chat"),{method:"POST",signal:AbortSignal.timeout(20000),headers:{"Content-Type":"application/json"},body:JSON.stringify({type,site:D,messages:h.slice(-10)})});const j=await r.json();if(j.ok!==false)reply=j.reply||""}catch{}return clean(reply)||pick(q)||local(q)};
  window.askBot=askBot;
  btn.onclick=async()=>{const q=inp.value.trim();if(!q||btn.disabled)return;btn.disabled=true;inp.value="";hist.push({role:"user",text:q});show();
   hist.push({role:"model",text:await askBot(hist,q)});show();btn.disabled=false};
