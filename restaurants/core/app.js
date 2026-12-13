@@ -18,7 +18,7 @@ if(!D){
  M.className=D.style;
  const live=D.live===true&&!!D.whatsapp;
  M.innerHTML=(live?"":'<p class="box c"><b>ده نموذج تجريبي، مش الموقع الرسمي للمطعم</b></p>')+(D.hero?`<img class="hero" src="${esc(D.hero)}" alt="">`:"")+`<div class="c">${D.logo?`<img class="logo" src="${esc(D.logo)}" alt="">`:""}<h1>${esc(D.name)}</h1><p>${esc(D.about)}</p></div>`
- +D.sections.map(s=>`<div class="sec"><h2>${esc(s.name)}</h2>${s.items.map(i=>{const n=items.indexOf(i);return`<div class="it"><b>${esc(i.name)}</b><span>${i.price} ج</span><span><button data-n="${n}" data-d="-1">−</button> <span id="q${n}">0</span> <button data-n="${n}" data-d="1">+</button></span></div>`}).join("")}</div>`).join("")
+ +D.sections.map(s=>`<div class="sec"><h2>${esc(s.name)}</h2>${s.items.map(i=>{const n=items.indexOf(i);return`<div class="it" data-s="${+i.serves||0}"><b>${esc(i.name)}</b>${i.desc||i.serves?`<small>${esc([i.desc,i.serves?"تكفي "+i.serves:""].filter(Boolean).join(" • "))}</small>`:""}<span>${i.price} ج</span><span><button data-n="${n}" data-d="-1">−</button> <span id="q${n}">0</span> <button data-n="${n}" data-d="1">+</button></span></div>`}).join("")}</div>`).join("")
  +`<div class="box"><p>🕒 ${esc(D.hours)}</p><p>📍 ${esc(D.address)}</p><p>🛵 ${esc(D.delivery)}</p><p>📞 <a href="tel:${esc(D.phone)}">${esc(D.phone)}</a></p></div>
  <div class="box"><b>اسأل المساعد</b><input id="ask" placeholder="مثلاً: البيتزا بكام؟"><button id="as">اسأل</button><p id="an"></p></div>`;
  document.body.insertAdjacentHTML("beforeend",'<div class="bar"><button id="od"></button></div>');
@@ -27,7 +27,7 @@ if(!D){
  const total=()=>lines().reduce((t,[i,q])=>t+i.price*q,0);
  const up=()=>od.textContent=`اطلب على واتساب — ${total()} ج`;up();
  M.addEventListener("click",e=>{const n=e.target.dataset.n;if(n===undefined)return;cart[n]=Math.max(0,(cart[n]||0)+ +e.target.dataset.d);M.querySelector("#q"+n).textContent=cart[n];up()});
- od.onclick=()=>{if(!total())return alert("ضيف صنف الأول");send(("طلب جديد:\n"+lines().map(([i,q])=>`${q} × ${i.name} = ${q*i.price} ج`).join("\n")+`\nالإجمالي: ${total()} ج (من غير التوصيل)\nالاسم:\nالعنوان:`))};
+ od.onclick=()=>{if(!total())return alert("ضيف صنف الأول");send(("طلب جديد:\n"+lines().map(([i,q])=>`${q} × ${i.name} = ${q*i.price} ج`).join("\n")+`\nالإجمالي: ${total()} ج (من غير التوصيل)${window.orderNote||""}\nالاسم:\nالعنوان:`))};
  const send=t=>{if(live)return void window.open(`https://wa.me/${D.whatsapp}?text=`+encodeURIComponent(t));
   const w=document.createElement("div");w.id="sim";w.style.cssText="position:fixed;inset:0;z-index:9;background:#e5ddd5;color:#111;overflow:auto";
   w.innerHTML=`<p style="background:#fff3c4;padding:12px;margin:0">دي تجربة. لما الموقع يشتغل فعليًا، الزر هيفتح واتساب المطعم</p><div style="background:#075e54;color:#fff;padding:12px">${esc(D.name)}</div><div style="background:#dcf8c6;margin:12px;padding:12px;border-radius:12px;white-space:pre-wrap">${esc(t)}</div><p class="c">الإجمالي من غير التوصيل • مفيش رسالة اتبعتت</p><p class="c"><button>رجوع للمنيو</button></p>`;
