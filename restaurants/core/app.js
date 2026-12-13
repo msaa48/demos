@@ -32,6 +32,7 @@ if(!D){
   const w=document.createElement("div");w.id="sim";w.style.cssText="position:fixed;inset:0;z-index:9;background:#e5ddd5;color:#111;overflow:auto";
   w.innerHTML=`<p style="background:#fff3c4;padding:12px;margin:0">دي تجربة. لما الموقع يشتغل فعليًا، الزر هيفتح واتساب المطعم</p><div style="background:#075e54;color:#fff;padding:12px">${esc(D.name)}</div><div style="background:#dcf8c6;margin:12px;padding:12px;border-radius:12px;white-space:pre-wrap">${esc(t)}</div><p class="c">الإجمالي من غير التوصيل • مفيش رسالة اتبعتت</p><p class="c"><button>رجوع للمنيو</button></p>`;
   w.querySelector("button").onclick=()=>w.remove();document.body.append(w)};
+ window.sendMsg=send;
  const norm=s=>s.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[؟?.,،!]/g," ").toLowerCase();
  const local=text=>{
   const q=norm(text),w=q.split(/\s+/).filter(x=>x.length>2).map(x=>x.replace(/^ال/,""));
