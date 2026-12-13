@@ -48,7 +48,7 @@ if(!D){
   hist.push({role:"model",text:reply||local(q)});show();btn.disabled=false};
  inp.onkeydown=e=>{if(e.key==="Enter")btn.click()};
  gear();
- if(D.design){const h=document.createElement("script");h.src=new URL("designs.js",ME).href;h.onload=()=>applyDesign(+D.design,M);document.body.append(h)}
+ if(D.design){const h=document.createElement("script");h.src=new URL("designs.js",ME).href;h.onload=()=>applyDesign(+D.design,M,D.photos||{});document.body.append(h)}
 }
 if(!root&&!window.PREVIEW){const h=document.createElement("script");h.src="../../shared.js";document.body.append(h)}
 })();

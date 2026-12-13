@@ -1,5 +1,5 @@
 // تصميمات المكتبة ١–٥: بتعيد ترتيب نفس الصفحة، والسلة والمساعد زي ما هم
-window.applyDesign=(n,M)=>{
+window.applyDesign=(n,M,PH={})=>{
  const $=s=>M.querySelector(s),all=s=>[...M.querySelectorAll(s)],bar=document.querySelector(".bar"),od=bar.querySelector("#od");
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;if(tag==="button")e.type="button";return e};
  const secs=all(".sec"),items=all(".it"),ask=$("#ask").closest(".box"),info=ask.previousElementSibling,head=$("h1").parentNode,title=s=>s.querySelector("h2").textContent;
@@ -44,6 +44,28 @@ window.applyDesign=(n,M)=>{
  if(n===10){const kinds=el("div"),list=el("div"),when=el("input"),sum=el("div","box"),out=el("div");when.type="datetime-local";when.onchange=()=>window.orderNote=when.value?"\nالميعاد المطلوب: "+when.value.replace("T"," "):"";
   secs.forEach(s=>{const b=el("button","big","عزومة "+title(s));b.onclick=()=>{list.textContent="";list.append(el("h2","",title(s)));s.querySelectorAll(".it").forEach(i=>{const row=el("label","row"),v=el("input");v.type="number";v.min=0;v.inputMode="numeric";v.value=qty(i)||"";v.style.width="80px";v.onchange=()=>{const to=Math.min(200,Math.max(0,+v.value||0));while(qty(i)<to)step(i,1);while(qty(i)>to)step(i,-1);receipt(out)};row.append(el("span","",`${name(i)} (${price(i)} ج)`),v);list.append(row)})};kinds.append(b)});
   od.style.width="100%";bar.classList.add("hide");sum.append(el("b","","ملخص الاستفسار"),out,el("p","","الميعاد المطلوب"),when,el("p","","ابعت استفسار 👇"),od);secs.forEach(s=>s.classList.add("hide"));head.after(kinds,askBtn("💬 المساعد"),ask,list,sum);changed(()=>receipt(out))}
+ if(n>=11&&n<=15){
+  const photo=i=>PH[name(i)],css=document.head.appendChild(el("style"));
+  css.textContent=`.shelf{display:flex;gap:8px;overflow-x:auto;padding:8px 0;border-bottom:6px solid var(--p)}.card{flex:none;width:130px;height:170px;padding:0;overflow:hidden;background:var(--bg)!important;color:var(--fg)!important;border:1px solid var(--p)!important}.card img{width:100%;height:110px;object-fit:cover;display:block}.sheet{position:fixed;bottom:64px;left:0;right:0;z-index:5;background:var(--bg);border-top:3px solid var(--p);padding:14px;max-height:75vh;overflow:auto;text-align:center}.sheet img,.story img{width:100%;max-height:42vh;object-fit:cover;border-radius:14px}.story{min-height:52vh;display:flex;flex-direction:column;justify-content:center;text-align:center}.album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.album .card{width:auto;height:auto;aspect-ratio:1;border:0!important}.album img{height:100%}.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.slots button{aspect-ratio:1;border:2px dashed var(--p);background:none;color:var(--fg);font-size:.8rem}`;
+  const pic=i=>{if(!photo(i))return null;const m=el("img");m.src=photo(i);m.alt=name(i);m.loading="lazy";return m};
+  const card=(i,f,bare)=>{const b=el("button","card"),m=pic(i);if(m)b.append(m);if(!m||!bare)b.append(el("div","",`${name(i)} • ${price(i)} ج`));b.onclick=f;return b};
+  const detail=i=>[pic(i),el("h2","",name(i)),el("p","",`${price(i)} ج`),el("p","",i.querySelector("small")?.textContent||"")].filter(Boolean);
+  let sheet;const open=(i,fav)=>{sheet?.remove();sheet=el("div","sheet");const add=el("button","","أضف للطلب"),x=el("button","","إغلاق");add.onclick=()=>{step(i,1);add.textContent="في طلبك: "+qty(i)};x.onclick=()=>sheet.remove();sheet.append(...detail(i),add," ");if(fav){const h=el("button","",fav.has(i)?"♥ في المفضلة":"♡ للمفضلة");h.onclick=()=>{fav.has(i)?fav.delete(i):fav.add(i);h.textContent=fav.has(i)?"♥ في المفضلة":"♡ للمفضلة"};sheet.append(h," ")}sheet.append(x);M.append(sheet)};
+  const mine=el("div","box"),list=el("div");mine.append(el("b","","طلبك"),list);const hideAll=()=>secs.forEach(s=>s.classList.add("hide"));hideAll();changed(()=>receipt(list));
+  if(n===11){const all_=secs.map(s=>{const w=el("div"),r=el("div","shelf");s.querySelectorAll(".it").forEach(i=>r.append(card(i,()=>open(i))));w.append(el("h2","",title(s)),r);return w});head.after(askBtn("💬"),ask,...all_,mine,...secs)}
+  if(n===12){const t=el("div","tabs"),v=el("div","story"),nav=el("div","row");let at=0,x=0;const go=k=>{at=(k+items.length)%items.length;const i=items[at],add=el("button","big","عايزه 😋"),a=el("button","","اسأل عنه");add.onclick=()=>{step(i,1);add.textContent="في طلبك: "+qty(i)};a.onclick=()=>{ask.classList.remove("hide");$("#ask").value=name(i);$("#as").click();ask.scrollIntoView()};v.textContent="";v.append(...detail(i),add,a)};
+   secs.forEach(s=>{const b=el("button","",title(s));b.onclick=()=>go(items.indexOf(s.querySelector(".it")));t.append(b)});const p=el("button","","→ السابق"),q=el("button","","التالي ←");p.onclick=()=>go(at-1);q.onclick=()=>go(at+1);nav.append(p,q);
+   v.ontouchstart=e=>x=e.touches[0].clientX;v.ontouchend=e=>{const d=e.changedTouches[0].clientX-x;if(Math.abs(d)>60)go(at+(d>0?1:-1))};ask.classList.add("hide");head.after(t,v,nav,ask,mine,...secs);go(0)}
+  if(n===13){const fav=new Set(),g=el("div","album"),b=el("button","big","اطلب المفضلة ♥");items.forEach(i=>g.append(card(i,()=>open(i,fav),true)));b.onclick=()=>{fav.forEach(i=>{if(!qty(i))step(i,1)});od.click()};head.after(g,b,askBtn("💬 المساعد"),ask,mine,...secs)}
+  if(n===14){let size=6;const put=[],g=el("div","slots"),sizes=el("div","tabs"),pickers=el("div"),st=el("p","c");
+   const draw=()=>{g.textContent="";for(let k=0;k<size;k++){const i=put[k],b=el("button","",i?name(i):"+");if(i)b.onclick=()=>{put.splice(k,1);step(i,-1);draw()};g.append(b)}od.disabled=put.length<size;st.textContent=put.length<size?`فاضل ${size-put.length} في العلبة`:"العلبة اتملت ✅"};
+   [4,6,9].forEach(k=>{const b=el("button","",`علبة ${k}`);b.onclick=()=>{put.splice(0).forEach(i=>step(i,-1));size=k;draw()};sizes.append(b)});
+   secs.forEach(s=>{const r=el("div","shelf");s.querySelectorAll(".it").forEach(i=>r.append(card(i,()=>{if(put.length<size){put.push(i);step(i,1);draw()}})));pickers.append(el("h2","",title(s)),r)});head.after(sizes,g,st,pickers,askBtn("💬 اقترح من المنيو"),ask,...secs);draw()}
+  if(n===15){const when=el("input"),ded=el("input"),row=el("div","shelf"),chosen=el("p","c","اختار من الصور 👇"),send=el("div","box"),cakes=secs.filter(s=>/تورت|تورط|كيك|cake/i.test(title(s)));when.type="date";ded.placeholder="الإهداء (اختياري)";ded.maxLength=80;
+   const note=()=>window.orderNote=(when.value?"\nالمناسبة: "+when.value:"")+(ded.value?"\nالإهداء: "+ded.value:"");when.onchange=ded.oninput=note;
+   let cur;(cakes.length?cakes:secs).forEach(s=>s.querySelectorAll(".it").forEach(i=>row.append(card(i,()=>{if(cur)step(cur,-1);cur=i;step(i,1);chosen.textContent=`اخترت: ${name(i)} — ${price(i)} ج`}))));
+   bar.classList.add("hide");od.style.width="100%";send.append(el("p","","الإهداء"),ded,el("p","","استفسر عن التورتة 👇"),od);head.after(el("h2","c","المناسبة إمتى؟"),when,chosen,row,send,askBtn("💬 المساعد"),ask,...secs)}
+ }
  info.querySelectorAll("p").forEach(x=>{if(x.textContent.trim().length<3)x.classList.add("hide")});
  info.parentNode.append(info);const g=$("#g")?.parentNode;if(g)M.append(g);
 };

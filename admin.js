@@ -74,9 +74,9 @@ async function edit(t,slug,L){
  const extra=menu?"":`${[["short","الاسم القصير (اللوجو)",UI.short],["sub","الوصف تحت الاسم",UI.sub],["chips","الشرائح (مفصولة بفاصلة)",(UI.chips||[]).join("، ")],...(re?[["phone2","تليفون تاني",S.phone2]]:[])].map(([k,n,v])=>`<label>${n}<input id="x_${k}" value="${esc(v)}"></label>`).join("")}
  ${C.map(([k,n,v])=>`<label>${n}<input type="color" id="c_${k}" value="${v}" style="height:44px"></label>`).join("")}<label>التصميم<select id="design">${opt([["","زي ما هو"],["0","العادي"],...Array.from({length:THEMES.count},(_,i)=>[i+1,"تصميم "+(i+1)])])}</select></label>`;
  view(`<button id="back">رجوع</button><label style="position:sticky;top:-16px;display:block;background:#ffe9a8;padding:10px;z-index:1"><input type="checkbox" id="pv" style="width:auto"> معاينة حية وأنا بكتب</label>${slug?"":'<input id="slug" placeholder="اسم اللينك بالإنجليزي (اختياري)">'}${fields.map(([k,n])=>`<label>${n}<input id="f_${k}" value="${esc(S[k])}"></label>`).join("")}
- ${menu?`<label>الألوان<select id="theme">${opt(["أحمر","أسود وذهبي","أخضر","برتقالي","كحلي","وردي"].map(x=>[x,x]))}</select></label><label>تصميم المكتبة<select id="lib">${opt([["","بدون (الشكل الحالي)"],["1","١. الطلب الخاطف"],["2","٢. الكاشير"],["3","٣. ٣ خطوات"],["4","٤. ابحث واطلب"],["5","٥. الوجبات الأول"],["6","٦. سفرة البيت"],["7","٧. المنيو المطبوع"],["8","٨. قارن واختار"],["9","٩. على قد ميزانيتك"],["10","١٠. عزومة"]])}</select></label><label>الستايل<select id="style">${opt([["list","قايمة"],["grid","كروت"],["classic","كلاسيك"]])}</select></label><label><input type="checkbox" id="live" style="width:auto" ${S.live?"checked":""}> تشغيل فعلي (الزر يفتح واتساب الحقيقي، والرقم مؤكد)</label>`:""}
+ ${menu?`<label>الألوان<select id="theme">${opt(["أحمر","أسود وذهبي","أخضر","برتقالي","كحلي","وردي"].map(x=>[x,x]))}</select></label><label>تصميم المكتبة<select id="lib">${opt([["","بدون (الشكل الحالي)"],["1","١. الطلب الخاطف"],["2","٢. الكاشير"],["3","٣. ٣ خطوات"],["4","٤. ابحث واطلب"],["5","٥. الوجبات الأول"],["6","٦. سفرة البيت"],["7","٧. المنيو المطبوع"],["8","٨. قارن واختار"],["9","٩. على قد ميزانيتك"],["10","١٠. عزومة"],["11","١١. الفاترينة"],["12","١٢. حكايات"],["13","١٣. ألبوم الصور"],["14","١٤. كوّن علبتك"],["15","١٥. تورتة المناسبة"]])}</select></label><label>الستايل<select id="style">${opt([["list","قايمة"],["grid","كروت"],["classic","كلاسيك"]])}</select></label><label><input type="checkbox" id="live" style="width:auto" ${S.live?"checked":""}> تشغيل فعلي (الزر يفتح واتساب الحقيقي، والرقم مؤكد)</label>`:""}
  ${extra}<div id="it"></div><button id="add">+ ${menu?"قسم":"عنصر"}</button>
- <label>اللوجو<input type="file" id="logo" accept="image/*"></label><label>الصورة الرئيسية<input type="file" id="hero" accept="image/*"></label><label>صور النشاط<input type="file" id="gal" accept="image/*" multiple></label><div id="imgs"></div>
+ <label>اللوجو<input type="file" id="logo" accept="image/*"></label><label>الصورة الرئيسية<input type="file" id="hero" accept="image/*"></label><label>صور النشاط<input type="file" id="gal" accept="image/*" multiple></label><div id="imgs"></div>${menu?'<fieldset><b>صور الأصناف</b><select id="pn_i"></select><input type="file" id="pn_f" accept="image/*"><div id="pn_l"></div></fieldset>':""}
  <button id="go">احفظ وانشر</button>${slug?'<button id="del" style="color:#b3261e">🗑 احذف (ينقله للأرشيف ٣٠ يوم)</button>':""}<div id="pvb" style="display:none;position:fixed;bottom:0;left:0;right:0;height:45%;background:#fff;border-top:3px solid #0f1a2b"></div>`);
  $("#back").onclick=()=>type(t);
  let sure=false;if(slug)$("#del").onclick=async()=>{const b=$("#del");if(!sure){sure=true;b.textContent="دوس تاني لتأكيد حذف "+S.name;return}
@@ -94,6 +94,11 @@ async function edit(t,slug,L){
  const pic=async(f,max)=>{const b=await createImageBitmap(f),k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);return c.toDataURL("image/webp",.8)};
  const thumbs=()=>{const box=$("#imgs");box.textContent="";[["logo",M.logo],["hero",M.hero],...M.gallery.map((g,i)=>[i,g])].forEach(([k,v])=>{if(!v)return;const d=document.createElement("div");d.innerHTML=`<img style="height:60px" src="${v.startsWith("data:")?v:base+slug+"/"+esc(v)}"><button>شيل الصورة</button>`;d.querySelector("button").onclick=()=>{typeof k==="number"?M.gallery.splice(k,1):M[k]="";thumbs()};box.append(d)})};
  thumbs();
+ const PH={...S.photos};
+ if(menu){const names=()=>[...P.querySelectorAll("#it textarea")].flatMap(a=>a.value.split("\n").map(l=>l.split("|")[0].replace(/\s*[-–|:=]\s*[\d٠-٩.]+\s*(ج|جنيه)?\s*$/,"").trim())).filter(Boolean);
+  const sel=$("#pn_i"),fill=()=>{const v=sel.value;sel.innerHTML=opt([["","اختار الصنف"],...names().map(x=>[x,x+(PH[x]?" ✓":"")])]);sel.value=v};
+  const list=()=>{$("#pn_l").textContent="";for(const[k,v]of Object.entries(PH)){const d=document.createElement("div");d.innerHTML=`<img style="height:50px" src="${v.startsWith("data:")?v:base+slug+"/"+esc(v)}"> ${esc(k)}<button type="button">شيل</button>`;d.querySelector("button").onclick=()=>{delete PH[k];list();fill()};$("#pn_l").append(d)}};
+  sel.onfocus=fill;fill();list();$("#pn_f").onchange=async e=>{if(!sel.value)return say("اختار الصنف الأول");PH[sel.value]=await pic(e.target.files[0],600);e.target.value="";list();fill()}}
  for(const k of["logo","hero"])$("#"+k).onchange=async e=>{M[k]=await pic(e.target.files[0],k==="logo"?400:1200);thumbs()};
  $("#gal").onchange=async e=>{for(const f of e.target.files)M.gallery.push(await pic(f,900));e.target.value="";thumbs()};
  const num=s=>s.replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));
@@ -112,7 +117,7 @@ async function edit(t,slug,L){
   const s=slug||$("#slug").value.trim().toLowerCase()||auto||(auto="d-"+Date.now().toString(36));
   if(!draft&&(!/^[a-z0-9][a-z0-9-]{1,29}$/.test(s)||s==="core"||!slug&&L.some(x=>x[0]===s)))throw Error("اسم اللينك غلط أو مستخدم");
   delete d.logo;delete d.hero;
-  if(menu){d.slug=s;d.theme=$("#theme").value;d.style=$("#style").value;d.design=+$("#lib").value||undefined;d.live=$("#live").checked;if(!draft&&d.live&&(d.whatsapp.length<11||d.whatsapp.startsWith("201000000")))throw Error("حط رقم واتساب المطعم المؤكد")}
+  if(menu){d.slug=s;d.theme=$("#theme").value;d.style=$("#style").value;d.design=+$("#lib").value||undefined;d.photos={...PH};d.live=$("#live").checked;if(!draft&&d.live&&(d.whatsapp.length<11||d.whatsapp.startsWith("201000000")))throw Error("حط رقم واتساب المطعم المؤكد")}
   else{const x=k=>$("#x_"+k).value.trim();UI={...UI,slug:s,short:x("short")||d.name,sub:x("sub")};
    UI.chips=x("chips")?x("chips").split(/[,،]/).map(v=>v.trim()).filter(Boolean):d[key].slice(0,4).map(v=>v.name);
    if(re){const p=num(x("phone2")).replace(/\D/g,"");if(p){d.phone2=p;if(!(UI.calls||[]).some(c=>c.phone==="phone2"))UI.calls=[...(UI.calls||[]),{label:"اتصل بالخط التاني",phone:"phone2"}]}else{delete d.phone2;UI.calls=(UI.calls||[]).filter(c=>c.phone!=="phone2")}if(!slug)UI.badges=d[key].some(v=>v.payment||v.delivery)}
@@ -148,6 +153,7 @@ async function edit(t,slug,L){
   const{d,s}=collect(),dir=base+s+"/",files=[],media=JSON.parse(JSON.stringify(M));
   const up=(v,n)=>{if(!v||!v.startsWith("data:"))return v;const name=`img-${n}-${Date.now().toString(36)}.webp`;files.push({path:dir+name,content:v.split(",")[1],encoding:"base64"});return name};
   media.logo=up(media.logo,"logo");media.hero=up(media.hero,"hero");media.gallery=media.gallery.map((g,i)=>up(g,"g"+i));
+  if(menu)Object.keys(d.photos).forEach((k,n)=>d.photos[k]=up(d.photos[k],"d"+n));
   files.push({path:dir+"media.json",content:JSON.stringify(media)});
   if(menu){files.push({path:dir+"data.json",content:JSON.stringify(d)});
    const l=await json(base+"list.json")||[],it={slug:s,name:d.name},i=l.findIndex(x=>x.slug===s);i<0?l.push(it):l[i]=it;files.push({path:base+"list.json",content:JSON.stringify(l)});
