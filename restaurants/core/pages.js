@@ -25,11 +25,12 @@ window.initPages = async (D, col) => {
 .ph .back{position:absolute;z-index:3}
 .hd{background:var(--g,var(--p));color:#fff;display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;border-radius:0 0 26px 26px}
 .hd .lg{width:58px;height:58px;border-width:3px;padding:2px;box-shadow:none}.hd b{flex:1;font-size:1.25rem;text-shadow:0 1px 4px #0006}
-.chat{flex:1;padding:24px 16px;display:flex;flex-direction:column;justify-content:flex-end}
+.chat{flex:1 1 0;min-height:0;overflow:auto;padding:24px 16px;display:flex;flex-direction:column;gap:10px}.chat>:first-child{margin-top:auto}.bub{white-space:pre-wrap;flex-shrink:0}
 .bub{align-self:flex-start;max-width:85%;background:#fff;color:#222;border:2px solid var(--y,var(--p));border-radius:22px;border-start-start-radius:4px;padding:14px 18px;font-size:1.15rem;line-height:1.8;box-shadow:0 8px 22px #0001}
 .inp{display:flex;gap:8px;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))}
-.inp span{flex:1;background:#fff;color:#777;border:1px solid #0002;border-radius:999px;padding:13px 18px}
-.inp i{font-style:normal;background:var(--p);color:#fff;border-radius:999px;padding:13px 20px;font-weight:800}
+.inp input{flex:1;min-width:0;width:auto;margin:0;background:#fff;color:#222;border:1px solid #0002;border-radius:999px;padding:13px 18px;font:inherit}
+.pg .inp button{background:var(--p);color:#fff;border:0;border-radius:999px;padding:13px 20px;font-weight:800}
+.bub.me{align-self:flex-end;background:var(--p);color:#fff;border-color:var(--p);border-radius:22px;border-start-end-radius:4px}
 #bk{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));inset-inline-start:10px;z-index:8;font:700 .95rem inherit;font-family:inherit;cursor:pointer;display:none}
 @keyframes zm{from{transform:scale(1.12)}to{transform:none}}@media (prefers-reduced-motion:reduce){.ph>img.cv{animation:none}}`;
   document.head.append(css);
@@ -67,9 +68,21 @@ window.initPages = async (D, col) => {
   in1.append(top, acts); home.append(in1);
 
   const head = el("div", "hd"), chat = el("div", "chat"), inp = el("div", "inp"), in2 = el("div", "pin");
+  in2.style.cssText = "flex:1 1 0;min-height:0";
   if (logo) head.append(img(logo, "lg"));
   head.append(el("b", "", D.name), btn("back", "رجوع", ""));
   chat.append(el("div", "bub", D.askLine || "اسألني عن أي حاجة في المنيو"));
-  inp.append(el("span", "", "اكتب سؤالك…"), el("i", "", "إرسال"));
+  const box = el("input"), snd = el("button", "", "إرسال"), hist = [];
+  box.placeholder = "اكتب سؤالك…"; box.enterKeyHint = "send"; box.setAttribute("aria-label", "سؤالك"); snd.type = "button";
+  const say = (cls, text) => { const b = el("div", cls, text); chat.append(b); b.scrollIntoView({ block: "end" }); return b; };
+  const send = async () => {
+    const q = box.value.trim();
+    if (!q || snd.disabled || !window.askBot) return;
+    snd.disabled = true; box.value = ""; say("bub me", q); hist.push({ role: "user", text: q });
+    const wait = say("bub", "…"), reply = await window.askBot(hist, q);
+    wait.textContent = reply; hist.push({ role: "model", text: reply }); snd.disabled = false; wait.scrollIntoView({ block: "end" });
+  };
+  snd.onclick = send; box.onkeydown = e => { if (e.key === "Enter") send(); };
+  inp.append(box, snd);
   in2.append(head, chat, inp); ask.append(in2);
 };

@@ -48,9 +48,10 @@ if(!D){
  const hist=[],an=M.querySelector("#an"),inp=M.querySelector("#ask"),btn=M.querySelector("#as");an.style.whiteSpace="pre-wrap";
  const show=()=>an.textContent=hist.slice(-6).map(h=>(h.role==="user"?"أنت: ":"المساعد: ")+h.text).join("\n\n");
  const type=(location.href.match(/\/demos\/([a-z0-9-]+)\//)||[])[1]||"restaurants";
+ const askBot=async(h,q)=>{let reply="";try{const r=await fetch(API.replace("rest-admin","sales-chat"),{method:"POST",signal:AbortSignal.timeout(20000),headers:{"Content-Type":"application/json"},body:JSON.stringify({type,site:D,messages:h.slice(-10)})});const j=await r.json();if(j.ok!==false)reply=j.reply||""}catch{}return reply||local(q)};
+ window.askBot=askBot;
  btn.onclick=async()=>{const q=inp.value.trim();if(!q||btn.disabled)return;btn.disabled=true;inp.value="";hist.push({role:"user",text:q});show();
-  let reply="";try{const r=await fetch(API.replace("rest-admin","sales-chat"),{method:"POST",signal:AbortSignal.timeout(20000),headers:{"Content-Type":"application/json"},body:JSON.stringify({type,site:D,messages:hist.slice(-10)})});const j=await r.json();if(j.ok!==false)reply=j.reply||""}catch{}
-  hist.push({role:"model",text:reply||local(q)});show();btn.disabled=false};
+  hist.push({role:"model",text:await askBot(hist,q)});show();btn.disabled=false};
  inp.onkeydown=e=>{if(e.key==="Enter")btn.click()};
  gear();
  const pg=document.createElement("script");pg.src=new URL("pages.js",ME).href;pg.onload=()=>initPages(D,{g:cg,y:cy});document.body.append(pg);
