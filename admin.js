@@ -84,7 +84,7 @@ async function edit(t,slug,L){
   b.disabled=true;say("بحذف...");const j=await call({action:"archive",dir:t.dir,slug,name:S.name});
   if(j.ok){b.remove();$("#go").remove();say("اتنقل للأرشيف ✅ اللينك هيقف خلال دقيقتين")}else{b.disabled=false;say(j.error)}};
  const mcSet=(e,on)=>{e.dataset.set=on?"1":"";e.style.opacity=on?1:.35};
- if(menu){const at=$("#lib").closest("label")||$("#lib"),sc=document.createElement("script");sc.src=new URL("clone.js",location.href).href+"?v=2";sc.onload=()=>window.cloneUI(S,at,API+"clone-look",pw);document.head.append(sc);
+ if(menu){const at=$("#lib").closest("label")||$("#lib"),sc=document.createElement("script");sc.src=new URL("clone.js",location.href).href+"?v=3";sc.onload=()=>window.cloneUI(S,at,API+"clone-look",pw,pvDoc);document.head.append(sc);
  for(const k of["homeShape","askShape","btnShape"])$("#s_"+k).value=S[k]||"";
   $("#preset").onchange=e=>{const v=[["#d62828","#fff4e6","#2a9d3f","#ffd60a","#2a0d0d","#ffffff","#ffffff","#2a0d0d"],["#c9a24b","#121212","#2a2418","#e8c877","#f4f1e8","#141414","#1f1f1f","#f4f1e8"],["#1f7a4d","#f4f9f1","#8ab933","#ffd23f","#14261b","#ffffff","#ffffff","#14261b"],["#0b6e99","#eef8fb","#13315c","#ffb703","#0b2233","#ffffff","#ffffff","#0b2233"],["#c2386b","#fff3f7","#7b2d55","#ffc2d4","#3a1022","#ffffff","#ffffff","#3a1022"]][e.target.value];if(!v)return;["p","bg","g","y","fg","bt","cb","ct"].forEach((k,i)=>{const c=$("#mc_"+k);c.value=v[i];mcSet(c,true)})};
   $("#f_pickup").value=S.pickup||"";$("#theme").value=S.theme;$("#style").value=S.style;$("#lib").value=S.design||"";for(const k of["p","bg","g","y","fg","bt","cb","ct"]){const e=$("#mc_"+k),v=(S.colors||{})[k];if(/^#[0-9a-f]{6}$/i.test(v||"")){e.value=v;mcSet(e,true)}else mcSet(e,false);e.addEventListener("input",()=>mcSet(e,true));e.parentNode.querySelector(".mcx").onclick=()=>{mcSet(e,false);e.value="#cccccc"}}}
@@ -136,9 +136,12 @@ async function edit(t,slug,L){
   return{d,s};
  }
  const siteJs=d=>`const SITE = ${JSON.stringify(d,null,2)};\n\nconst UI = ${JSON.stringify(UI,null,2)};\n\nconst FAKE = ${JSON.stringify(FAKE,null,2)};\n`;
- const render=()=>{try{const{d,s}=collect(true),j=o=>JSON.stringify(o).replace(/</g,"\\u003c"),root=new URL(".",location.href).href,end="</scr"+"ipt>";
-  const data=menu?`<script>window.PREVIEW=${j(d)};${end}`:`<script>${siteJs(d).replace(/</g,"\\u003c")}${end}`;
-  const f=document.createElement("iframe");f.srcdoc=`<!doctype html><html lang="ar" dir="rtl"><head><base href="${root+base+s}/"><meta name="viewport" content="width=device-width">${menu?"":'<link rel="stylesheet" href="../core/app.css">'}</head><body>${data}<script>window.MEDIA=${j(M)};${end}<script src="${root}${menu?"restaurants":t.dir}/core/app.js">${end}<script src="${root}shared.js">${end}</body></html>`;
+ const pvDoc=(over,hash)=>{const{d,s}=collect(true);Object.assign(d,over);return mkDoc(d,s,hash)};
+ const mkDoc=(d,s,hash)=>{const j=o=>JSON.stringify(o).replace(/</g,"\\u003c"),root=new URL(".",location.href).href,end="</scr"+"ipt>";
+  const data=menu?`<script>window.PREVIEW=${j(d)};${hash?`location.hash="${hash}";`:""}${end}`:`<script>${siteJs(d).replace(/</g,"\\u003c")}${end}`;
+  return `<!doctype html><html lang="ar" dir="rtl"><head><base href="${root+base+s}/"><meta name="viewport" content="width=device-width">${menu?"":'<link rel="stylesheet" href="../core/app.css">'}</head><body>${data}<script>window.MEDIA=${j(M)};${end}<script src="${root}${menu?"restaurants":t.dir}/core/app.js">${end}<script src="${root}shared.js">${end}</body></html>`};
+ const render=()=>{try{const{d,s}=collect(true);
+  const f=document.createElement("iframe");f.srcdoc=mkDoc(d,s);
   const box=$("#stage"),o=box.querySelector("iframe");let y=0;try{y=o.contentWindow.scrollY}catch{}
   f.onload=()=>f.contentWindow.scrollTo(0,y);f.style.cssText="border:0;background:#fff;display:block;max-width:none;transform-origin:0 0";const c=document.createElement("div");c.style.cssText="position:relative;overflow:hidden;margin:auto;width:100%;height:100%";c.append(f);box.replaceChildren(c);fit()}catch(e){say(e.message)}};
  let timer;const later=()=>{if($("#pv").checked){clearTimeout(timer);timer=setTimeout(()=>$("#pvb")&&render(),800)}};

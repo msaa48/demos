@@ -56,18 +56,19 @@ Deno.serve(async (req: Request) => {
     const extra = Deno.env.get("GEMINI_API_KEY");
     if (extra && !keys.some((k) => k.provider === "gemini")) keys.push({ provider: "gemini", key: extra });
     keys.sort((a, c) => Number(c.provider === "gemini") - Number(a.provider === "gemini"));
-    const tried: string[] = [], start = Date.now();
-    for (const k of keys) {
+    // كل المفاتيح في نفس الوقت، وكل واحد بنتيجته
+    const start = Date.now();
+    const results = await Promise.all(keys.map(async (k) => {
       let why = "مفيش موديل بيشوف صور";
       try {
         for (const m of await models(k)) {
           if (Date.now() - start > 100e3) break;
-          try { return out({ ok: true, look: await ask(k, m, images), via: k.provider }); } catch (e) { why = String((e as Error).message).slice(0, 40); console.log(k.provider, m, why); }
+          try { return { via: k.provider, look: await ask(k, m, images) }; } catch (e) { why = String((e as Error).message).slice(0, 40); console.log(k.provider, m, why); }
         }
       } catch (e) { why = String((e as Error).message).slice(0, 40); }
-      tried.push(`${k.provider}: ${why}`);
-    }
-    return out({ ok: false, tried });
+      return { via: k.provider, error: why };
+    }));
+    return out({ ok: true, results });
   } catch (e) {
     console.log("clone-look", String(e).slice(0, 200));
     return out({ error: "server" }, 500);
