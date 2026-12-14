@@ -79,7 +79,7 @@ async function main() {
 
     // نزول بالراحة: ٤ نقاط، وقفة ثانية ونص عند كل نقطة ولقطة
     const max = await page.evaluate(() => Math.max(0, document.documentElement.scrollHeight - innerHeight));
-    const stops = [0, .36, .64, .92].map(r => Math.round(max * r)), t0 = Date.now();
+    const stops = (max < 120 ? [0] : [0, .36, .64, .92]).map(r => Math.round(max * r)), t0 = Date.now(); // صفحة من شاشة واحدة: لقطة واحدة بس
     for (let i = 0; i < stops.length; i++) {
       while (Date.now() - t0 < 40000) {
         const y = await page.evaluate(() => scrollY);

@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
     if (b.action === "finish") return await finish(b);
     const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0];
     const recent = (fails.get(ip) || []).filter((t) => Date.now() - t < 9e5);
-    if (recent.length >= 8) return out({ error: "محاولات كتير، استنى ربع ساعة" }, 429);
+    if (recent.length >= 8) return out({ error: "محاولات كتيرة، استنى ربع ساعة" }, 429);
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(b.password || ""))))].map((x) => x.toString(16).padStart(2, "0")).join("");
     const env = Deno.env.get("ADMIN_PASSWORD");
     if (hash !== HASH && !(env && b.password === env)) { fails.set(ip, [...recent, Date.now()]); await new Promise((r) => setTimeout(r, 1200)); return out({ error: "كلمة السر غلط" }, 401); }
