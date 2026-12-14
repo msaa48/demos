@@ -5,10 +5,14 @@ const text=u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.text():null).catch(()=>
 let T=await json("types.json"),pw="",P=$("#pn");
 $("#L").innerHTML=T.map(t=>`<a href="${t.dir}/">${esc(t.name)}</a>`).join("");
 const call=b=>fetch(API+"hub-admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,...b})}).then(r=>r.json()).catch(()=>({error:"مفيش اتصال"}));
-const view=h=>{P.oninput=P.onchange=P.onclick=null;P.style.bottom="0";P.innerHTML='<button id="x">إغلاق</button>'+h+'<p id="m"></p>';$("#x").onclick=()=>P.style.display="none"};
+const view=h=>{P.oninput=P.onchange=P.onclick=null;P.style.bottom="0";P.innerHTML='<button id="x">إغلاق</button>'+(pw||saved().length?'<button id="fg">خروج</button>':"")+h+'<p id="m"></p>';$("#x").onclick=()=>P.style.display="none";if($("#fg"))$("#fg").onclick=()=>{store([]);pw="";P.style.display="none"}};
 const say=t=>$("#m").textContent=t,opt=a=>a.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join("");
-$("#g").onclick=()=>{P.style.display="block";if(pw)return home();view('<input id="pw" type="password" placeholder="كلمة السر"><button id="in">دخول</button>');
- $("#in").onclick=async()=>{pw=$("#pw").value;const j=await call({action:"check"});if(j.ok&&j.push)return home();say(j.error||"مفتاح جيت هب مالوش صلاحية كتابة على demos");pw=""}};
+const KEY="demos_pw_list",saved=()=>{try{const a=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(a)?a.filter(x=>x&&typeof x==="string"):[]}catch{return[]}},store=a=>{try{a.length?localStorage.setItem(KEY,JSON.stringify(a.slice(0,5))):localStorage.removeItem(KEY)}catch{}};
+const login=async p=>{pw=p;const j=await call({action:"check"});if(j.ok&&j.push){store([p,...saved().filter(x=>x!==p)]);return{ok:1}}pw="";if(j.error==="كلمة السر غلط")store(saved().filter(x=>x!==p));return j};
+$("#g").onclick=async()=>{P.style.display="block";if(pw)return home();let note="";
+ for(const p of saved()){view("<p>بدخّلك…</p>");const r=await login(p);if(r.ok)return home();if(r.error==="مفيش اتصال"){note=r.error;break}if(r.error&&r.error!=="كلمة السر غلط")note=r.error}
+ view('<input id="pw" type="password" placeholder="كلمة السر" autocomplete="current-password"><button id="in">دخول</button>');if(note)say(note);
+ $("#in").onclick=async()=>{const r=await login($("#pw").value);if(r.ok)return home();say(r.error||"مفتاح جيت هب مالوش صلاحية كتابة على demos")}};
 const page=(title,body)=>`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head><body>${body}</body></html>\n`;
 function home(){
  view(`<button id="keys">🔑 مفاتيح الذكاء الاصطناعي</button><h3>اختار النشاط</h3>${T.map((t,i)=>`<button data-i="${i}">${esc(t.name)}</button>`).join("")}<hr><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><textarea id="tr" rows="4" placeholder="قواعد المساعد: العميل ده مين؟ يسأله عن إيه؟ وممنوع يقول إيه؟"></textarea><button id="ta">ضيف النوع</button><hr><button id="ar">🗄 الأرشيف</button>`);
