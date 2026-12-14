@@ -5,12 +5,30 @@ window.cloneUI = (S, anchor, url, password, preview) => {
     cols: [1, 2], card: ["flat", "shadow", "outline", "line"], head: ["band", "center", "underline", "side"], space: ["tight", "wide"], align: ["start", "center"] };
   const box = document.createElement("fieldset");
   box.innerHTML = `<b>اقتبس من موقع</b>
-<label>سكرين شوت (لحد ٤ صور)<input type="file" id="gs" accept="image/*" multiple></label>
+<label>سكرين شوت (لحد ٤ صور) أو تسجيل شاشة<input type="file" id="gs" accept="image/*,video/*" multiple></label>
 <p id="gm"></p><div id="gr" style="display:flex;gap:10px;overflow-x:auto;padding:4px 0"></div>
 <button type="button" id="gx">إلغاء الاقتباس</button>`;
   anchor.before(box);
   const q = s => box.querySelector(s), say = t => { q("#gm").textContent = t; };
   const b64 = async f => { const b = await createImageBitmap(f), k = Math.min(1, 1400 / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = b.width * k; c.height = b.height * k; c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .8).split(",")[1]; };
+  // تسجيل الشاشة: بناخد منه ٤ لقطات متوزعة على طوله (الفيديو نفسه مابيترفعش)
+  const frames = async file => {
+    const v = document.createElement("video"), url = URL.createObjectURL(file);
+    const wait = ev => new Promise((ok, no) => { const t = setTimeout(() => no(Error("مقدرتش أقرا الفيديو")), 15000); v.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); v.onerror = () => { clearTimeout(t); no(Error("صيغة الفيديو مش مدعومة، جرّب تسجيل تاني")); }; });
+    try {
+      v.muted = true; v.playsInline = true; v.preload = "auto";
+      let p = wait("loadeddata"); v.src = url; await p;
+      if (!isFinite(v.duration)) { p = wait("seeked"); v.currentTime = 1e7; await p; }
+      const out = [], k = Math.min(1, 1400 / Math.max(v.videoWidth, v.videoHeight)), cv = document.createElement("canvas");
+      cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
+      for (const at of [.08, .36, .64, .92]) {
+        p = wait("seeked"); v.currentTime = v.duration * at; await p;
+        cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height); out.push(cv.toDataURL("image/jpeg", .8).split(",")[1]);
+      }
+      return out;
+    } finally { URL.revokeObjectURL(url); }
+  };
+  const shots = async files => { const vid = files.find(f => f.type.startsWith("video/")); return vid ? frames(vid) : Promise.all(files.map(b64)); };
   const set = (id, v) => { const e = document.querySelector("#" + id); if (e) e.value = v; };
   // اختيارات شكل بس من القيم المعروفة
   const pick = a => { const v = k => O[k].includes(a[k]) ? a[k] : O[k][0];
@@ -41,7 +59,7 @@ window.cloneUI = (S, anchor, url, password, preview) => {
     if (!files.length) return;
     try {
       say("بقرا الشكل… ممكن ياخد دقيقة");
-      const j = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password, images: await Promise.all(files.map(b64)) }) }).then(r => r.json());
+      const j = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password, images: await shots(files) }) }).then(r => r.json());
       if (!j.ok) throw Error("الخدمة رفضت الطلب: " + (j.error || ""));
       if (!j.results.length) throw Error("مفيش مفاتيح شغالة في الإعدادات");
       const list = q("#gr"); list.textContent = "";
