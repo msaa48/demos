@@ -1,0 +1,34 @@
+name: record-site
+# بيتشغّل من الترس (دالة site-record). بيسجّل الموقع بحجم موبايل ويرفع الفيديو واللقطات على Supabase Storage.
+on:
+  workflow_dispatch:
+    inputs:
+      job_id: { description: "id المهمة", required: true }
+      token: { description: "توكن المهمة", required: true }
+      url: { description: "لينك الموقع", required: true }
+permissions:
+  contents: read
+concurrency:
+  group: record-site
+  cancel-in-progress: false
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: install
+        working-directory: recorder
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: record
+        working-directory: recorder
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          JOB_TOKEN: ${{ inputs.token }}
+          SITE_URL: ${{ inputs.url }}
+          API: https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/site-record
+        run: node record.mjs

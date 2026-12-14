@@ -55,8 +55,7 @@ window.cloneUI = (S, anchor, url, password, preview) => {
     return c;
   };
   q("#gx").onclick = () => { delete S.clone; say("اتلغى الاقتباس"); };
-  q("#gs").onchange = async e => {
-    const files = [...e.target.files].slice(0, 4);
+  const run = async files => {
     if (!files.length) return;
     try {
       say("بقرا الشكل… ممكن ياخد دقيقة");
@@ -67,6 +66,11 @@ window.cloneUI = (S, anchor, url, password, preview) => {
       j.results.forEach(r => list.append(card(r)));
       say(j.results.some(r => r.look) ? "اسحب بالعرض وقارن، ودوس «اعتمد ده» على اللي يعجبك." : "ولا مفتاح نفع، السبب تحت كل واحد.");
     } catch (err) { say(err.message || "حصل خطأ، جرّب تاني"); }
-    e.target.value = "";
   };
+  q("#gs").onchange = async e => { await run([...e.target.files].slice(0, 4)); e.target.value = ""; };
+  // التسجيل الآلي من لينك + بطاقات التسجيل اليدوي لو فشل
+  const rs = document.createElement("script");
+  rs.src = new URL("record-ui.js", location.href).href + "?v=1";
+  rs.onload = () => window.recordUI(box, url.replace("clone-look", "site-record"), password, run);
+  document.head.append(rs);
 };
