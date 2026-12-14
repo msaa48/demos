@@ -42,6 +42,14 @@ window.initPages = async (D, col) => {
 .a-simple .hd{background:var(--bg);color:var(--fg);border-bottom:3px solid var(--p);border-radius:0}.a-simple .hd b{text-shadow:none}.a-simple .bub{border-width:0;border-radius:8px}`;
   const R = { round: "999px", soft: "14px", square: "3px" }[D.btnShape];
   if (R) css.textContent += `html body button,html body .inp input{border-radius:${R}!important}`;
+  const K = D.clone;
+  if (K) {
+    const m = "html body main[class]";
+    css.textContent += `${m} .sec{width:auto;min-width:0;display:grid;grid-template-columns:repeat(${K.cols === 2 ? 2 : 1},minmax(0,1fr));gap:${K.space === "wide" ? 18 : 8}px}${m} .sec h2{grid-column:1/-1}
+${m} .it{display:flex;flex-direction:column;align-items:${K.align === "center" ? "center;text-align:center" : "flex-start;text-align:start"};justify-content:space-between;gap:8px;margin:0;width:auto;min-width:0;transform:none}${m} .it>*{max-width:100%;overflow-wrap:anywhere;margin:0}${m} .it button{min-width:38px;margin:0;padding:8px 10px}`;
+    css.textContent += `${m} .it{${{ flat: "border:0;box-shadow:none;background:color-mix(in srgb,var(--p) 8%,var(--bg));border-radius:18px;padding:14px", shadow: "border:0;box-shadow:0 8px 22px #0002;background:#fff;color:#222;border-radius:20px;padding:14px", outline: "border:2px solid var(--p);box-shadow:none;background:transparent;border-radius:14px;padding:12px", line: "border:0;border-bottom:1px solid #8884;box-shadow:none;background:transparent;border-radius:0;padding:12px 2px" }[K.card] || ""}}`;
+    css.textContent += `${m} .sec h2{${{ band: "background:var(--g,var(--p));color:#fff;border:0;border-radius:12px;padding:10px 16px", center: "background:none;color:var(--p);text-align:center;border:0", underline: "background:none;color:var(--fg);border:0;border-bottom:4px solid var(--p);border-radius:0;padding:4px 0", side: "background:none;color:var(--fg);border:0;border-inline-start:8px solid var(--p);border-radius:0;padding:2px 12px" }[K.head] || ""};text-shadow:none;transform:none}`;
+  }
   const C = D.colors || {}, ok = v => /^#[0-9a-f]{6}$/i.test(v || "");
   [["bg", "html body,html body .pg,html body .bar{background:V!important}"], ["fg", "html body,html body .pg{color:V!important}"],
    ["p", "html body{--p:V!important}"], ["bt", "html body button,html body .pg .go{color:V!important}"],
