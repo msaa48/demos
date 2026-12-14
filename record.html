@@ -1,0 +1,40 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>قواعد تسجيل الشاشة وفحص الفيديو</title>
+<style>:root{color-scheme:light dark}body{font-family:Cairo,system-ui,sans-serif;max-width:520px;margin:0 auto;padding:16px;line-height:1.8}
+label{display:flex;gap:10px;padding:10px;border:1px solid #8886;border-radius:14px;margin:8px 0}input[type=checkbox]{width:22px;height:22px;flex:none}
+.up{display:block;text-align:center;background:#1d6b47;color:#fff;font-weight:800;padding:16px}.up input{display:none}
+#res p{margin:6px 0}#sh{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#sh img{width:100%;border-radius:8px;border:1px solid #8886}</style></head><body>
+<h2>قبل ما تسجل</h2>
+<label><input type="checkbox">التليفون بالطول، ومن غير تكبير</label>
+<label><input type="checkbox">قفلت الإشعارات والنوافذ المنبثقة</label>
+<label><input type="checkbox">الموقع حمّل، وانت في أول الصفحة</label>
+<label><input type="checkbox">هنزل بالراحة وأقف ثانية على كل جزء (الغلاف، الأصناف، الأزرار)</label>
+<label><input type="checkbox">من ١٠ لـ٢٠ ثانية، وموقع واحد بس</label>
+<p>سجّل بزرار «تسجيل الشاشة» اللي في تليفونك، وبعدين افحص الفيديو هنا. الفيديو مابيترفعش.</p>
+<label class="up">افحص التسجيل<input type="file" id="f" accept="video/*"></label>
+<div id="res"></div><div id="sh"></div>
+<script>
+const $=s=>document.querySelector(s),line=(ok,t)=>{const p=document.createElement("p");p.textContent=(ok?"✅ ":"⚠️ ")+t;$("#res").append(p);return ok};
+$("#f").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;$("#res").textContent="بفحص…";$("#sh").textContent="";
+ const v=document.createElement("video"),url=URL.createObjectURL(file);
+ const wait=ev=>new Promise((ok,no)=>{const t=setTimeout(no,15000);v.addEventListener(ev,()=>{clearTimeout(t);ok()},{once:true});v.onerror=no});
+ try{
+  v.muted=v.playsInline=true;v.preload="auto";let p=wait("loadeddata");v.src=url;await p;
+  if(!isFinite(v.duration)){p=wait("seeked");v.currentTime=1e7;await p}
+  const d=v.duration,c=document.createElement("canvas");c.width=270;c.height=Math.round(270*v.videoHeight/v.videoWidth);
+  const x=c.getContext("2d",{willReadFrequently:true}),shot=async at=>{p=wait("seeked");v.currentTime=at;await p;x.drawImage(v,0,0,c.width,c.height);return x.getImageData(0,0,c.width,c.height).data};
+  const diff=(a,b)=>{let s=0;for(let i=0;i<a.length;i+=16)s+=Math.abs(a[i]-b[i]);return s/(a.length/16)};
+  const imgs=[],data=[];let shaky=0;
+  for(const r of[.08,.36,.64,.92]){const a=await shot(d*r);data.push(a);imgs.push(c.toDataURL("image/jpeg",.8));
+   if(diff(a,await shot(Math.min(d,d*r+.2)))>18)shaky++}
+  $("#res").textContent="";
+  let ok=line(v.videoHeight>v.videoWidth,v.videoHeight>v.videoWidth?"الفيديو بالطول":"الفيديو بالعرض، سجّل والتليفون واقف");
+  ok=line(d>=10&&d<=20,"المدة "+Math.round(d)+" ثانية"+(d<10?"، قصير":d>20?"، طويل":""))&&ok;
+  ok=line(shaky<2,shaky<2?"اللقطات ثابتة":"الحركة سريعة، انزل بالراحة")&&ok;
+  const same=data.slice(1).filter((a,i)=>diff(a,data[i])<4).length;
+  ok=line(same<2,same<2?"اللقطات متنوعة":"اللقطات شبه بعض، انزل لآخر الصفحة")&&ok;
+  line(ok,ok?"جاهز، ارفعه من «اقتبس من موقع» في الترس":"يفضّل تعيد التسجيل");
+  imgs.forEach(s=>{const i=new Image;i.src=s;i.alt="لقطة من الفيديو";$("#sh").append(i)});
+ }catch{$("#res").textContent="⚠️ مقدرتش أقرا الفيديو، جرّب تسجيل تاني"}
+ URL.revokeObjectURL(url);e.target.value=""};
+</script></body></html>

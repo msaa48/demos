@@ -5,6 +5,7 @@ window.cloneUI = (S, anchor, url, password, preview) => {
     cols: [1, 2], card: ["flat", "shadow", "outline", "line"], head: ["band", "center", "underline", "side"], space: ["tight", "wide"], align: ["start", "center"], askPlace: ["float", "banner", "button"] };
   const box = document.createElement("fieldset");
   box.innerHTML = `<b>اقتبس من موقع</b>
+<a href="record.html" target="_blank">قواعد التسجيل وفحص الفيديو</a>
 <label>سكرين شوت (لحد ٤ صور) أو تسجيل شاشة<input type="file" id="gs" accept="image/*,video/*" multiple></label>
 <p id="gm"></p><div id="gr" style="display:flex;gap:10px;overflow-x:auto;padding:4px 0"></div>
 <button type="button" id="gx">إلغاء الاقتباس</button>`;
