@@ -2,7 +2,7 @@
 // المفاتيح على السيرفر (دالة clone-look).
 window.cloneUI = (S, anchor, url, password, preview) => {
   const O = { homeShape: ["full", "card", "circle", "glass"], askShape: ["classic", "center", "simple"], btnShape: ["round", "soft", "square"],
-    cols: [1, 2], card: ["flat", "shadow", "outline", "line"], head: ["band", "center", "underline", "side"], space: ["tight", "wide"], align: ["start", "center"] };
+    cols: [1, 2], card: ["flat", "shadow", "outline", "line"], head: ["band", "center", "underline", "side"], space: ["tight", "wide"], align: ["start", "center"], askPlace: ["float", "banner", "button"] };
   const box = document.createElement("fieldset");
   box.innerHTML = `<b>اقتبس من موقع</b>
 <label>سكرين شوت (لحد ٤ صور) أو تسجيل شاشة<input type="file" id="gs" accept="image/*,video/*" multiple></label>
@@ -33,7 +33,7 @@ window.cloneUI = (S, anchor, url, password, preview) => {
   // اختيارات شكل بس من القيم المعروفة
   const pick = a => { const v = k => O[k].includes(a[k]) ? a[k] : O[k][0];
     return { homeShape: v("homeShape") === "full" ? undefined : v("homeShape"), askShape: v("askShape") === "classic" ? undefined : v("askShape"), btnShape: v("btnShape"), design: undefined,
-      clone: { cols: v("cols"), card: v("card"), head: v("head"), space: v("space"), align: v("align") } }; };
+      clone: { cols: v("cols"), card: v("card"), head: v("head"), space: v("space"), align: v("align"), ask: v("askPlace") } }; };
   const card = r => {
     const c = document.createElement("div"); c.style.cssText = "flex:0 0 195px;text-align:center";
     const t = document.createElement("b"); t.textContent = r.via; c.append(t);

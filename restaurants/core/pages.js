@@ -66,11 +66,24 @@ ${m} .it{display:flex;flex-direction:column;align-items:${K.align === "center" ?
   // تتحط فورًا عشان المنيو ما يبانش لحظة قبل الرئيسية
   document.body.append(home, ask);
   const bk = btn("", "رجوع", ""); bk.id = "bk"; document.body.append(bk);
+  // المساعد مدموج جوه المنيو على حسب التصميم المقتبس
+  const place = D.clone && D.clone.ask, main = document.querySelector("main");
+  let helper;
+  if (place === "float" || place === "banner") {
+    helper = btn("helper " + place, "", "ask");
+    helper.append(el("span", "", "💬"), el("b", "", place === "float" ? "اسأل المساعد" : "محتار تاكل إيه؟ اسأل المساعد"));
+    const first = main && main.querySelector(".sec");
+    if (place === "banner" && first && first.querySelector("h2")) first.querySelector("h2").after(helper); else { helper.className = "helper float"; document.body.append(helper); }
+    css.textContent += `html body .helper{display:none;align-items:center;justify-content:center;gap:10px;font-family:inherit;border:0;cursor:pointer;background:var(--g,var(--p));color:#fff;box-shadow:0 8px 22px #0004}
+html body .helper.banner{grid-column:1/-1;width:100%;margin:6px 0;padding:18px;border-radius:22px;font-size:1.1rem}.helper span{font-size:1.5rem}
+html body .helper.float{position:fixed;inset-inline-end:12px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:8;border-radius:999px;padding:12px 18px}`;
+  }
   const show = () => {
     const h = location.hash, menu = h === "#menu";
     home.classList.toggle("on", !menu && h !== "#ask");
     ask.classList.toggle("on", h === "#ask");
     bk.style.display = menu ? "block" : "none";
+    if (helper) helper.style.setProperty("display", menu ? "flex" : "none", "important");
     document.body.style.overflow = menu ? "" : "hidden";
     document.body.style.paddingTop = menu ? "46px" : "";
     window.scrollTo(0, 0);
