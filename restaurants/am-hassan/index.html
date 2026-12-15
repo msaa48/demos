@@ -1,1 +1,64 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أم حسن</title></head><body><script src="../core/app.js"></script></body></html>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أم حسن</title><style>
+/* غلاف الرئيسية: الصورة كاملة من غير قص، واللوجو والاسم تحت الصورة */
+html body .pg .ph{min-height:0!important;flex:0 0 auto!important;padding:0 0 34px!important;background:var(--bg)!important;color:var(--fg)!important;justify-content:flex-start!important}
+html body .pg .ph:after{display:none!important}
+html body .pg .ph>img.cv{position:static!important;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;animation:none!important;display:block!important}
+html body .pg .ph>img.lg{width:84px!important;height:84px!important;margin:-42px auto 0!important;border-color:var(--bg,#fff)!important;box-shadow:0 8px 22px #0003!important}
+html body .pg .ph h1{color:var(--p)!important;text-shadow:none!important;font-size:1.95rem!important;margin:8px 0 0!important;padding:0 16px!important}
+html body .pg .ph p{color:var(--fg)!important;text-shadow:none!important;padding:0 16px!important;opacity:.8}
+@media (min-width:700px){html body .pg .ph>img.cv{height:58vh!important;width:auto!important;max-width:100%!important;margin:0 auto!important}}
+/* كتالوج صور الأصناف تحت الأزرار */
+html body .pg .ac .cat{display:grid;gap:10px;margin:6px 0 0}
+html body .pg .ac .cat h3{margin:4px 0 0;text-align:center;font-size:1.05rem;font-weight:800;color:var(--p)}
+html body .pg .ac .cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body .pg .ac .cd{display:block;min-width:0;background:#fff;border:1px solid #0001;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 4px 14px #0001}
+html body .pg .ac .cd img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;background:#f2f2f2}
+html body .pg .ac .cd b{display:block;padding:8px 10px 0;font-size:.95rem;line-height:1.45;font-weight:700;overflow-wrap:anywhere}
+html body .pg .ac .cd span{display:block;padding:2px 10px 10px;font-size:1.02rem;font-weight:800;color:var(--p)}
+/* صورة النشاط في آخر صفحة المنيو تظهر كاملة بدل شريط مقصوص */
+html body #media img[style*="260px"]{max-height:none!important;height:auto!important;object-fit:contain!important}
+</style></head><body><script src="../core/app.js"></script><script>
+(function(){
+  var CAT=[
+    ["img-cat-kofta.webp","كفتة"],
+    ["img-cat-reesh.webp","ريش"],
+    ["img-cat-mandi.webp","نص دجاج مندي"],
+    ["img-cat-firakh.webp","نص فراخ مشوي"],
+    ["img-cat-batt.webp","بط محمر مع ملوخية"],
+    ["img-cat-hamam-freekh.webp","حمام فريك"],
+    ["img-cat-tagen-hamam.webp","طاجن حمام بالفريك"],
+    ["img-cat-tagen-lahem.webp","طاجن لحم بالبصل"],
+    ["img-cat-tagen-batates.webp","طاجن بطاطس لحمة"],
+    ["img-cat-mombar.webp","ممبار"],
+    ["img-cat-mahshi.webp","محشي مشكل"],
+    ["img-cat-warq-enab.webp","ورق عنب"]
+  ];
+  function build(){
+    var main=document.querySelector("main"),ac=document.querySelector(".pg .ac");
+    if(!main||!ac||ac.querySelector(".cat"))return false;
+    var its=[].slice.call(main.querySelectorAll(".it")),cards=[];
+    CAT.forEach(function(c){
+      var hit=null,i,b;
+      for(i=0;i<its.length;i++){b=its[i].querySelector("b");if(b&&b.textContent.trim()===c[1]){hit=its[i];break}}
+      if(!hit)return;
+      var price="",sp=hit.querySelectorAll("span"),t;
+      for(i=0;i<sp.length;i++){t=(sp[i].textContent||"").trim();if(/^\d+\s*ج$/.test(t)){price=t;break}}
+      if(!price)return;
+      var a=document.createElement("a");a.className="cd";a.href="#menu";
+      var im=document.createElement("img");im.src=c[0];im.alt=c[1];im.loading="lazy";im.decoding="async";
+      var nm=document.createElement("b");nm.textContent=c[1];
+      var pr=document.createElement("span");pr.textContent=price;
+      a.appendChild(im);a.appendChild(nm);a.appendChild(pr);cards.push(a);
+    });
+    if(cards.length<4)return false;
+    var box=document.createElement("div");box.className="cat";
+    var h=document.createElement("h3");h.textContent="صور من المنيو";
+    var g=document.createElement("div");g.className="cg";
+    cards.forEach(function(c){g.appendChild(c)});
+    box.appendChild(h);box.appendChild(g);ac.appendChild(box);
+    return true;
+  }
+  var n=0;
+  (function tick(){ if(build()||n++>120)return; setTimeout(tick,150) })();
+})();
+</script></body></html>
