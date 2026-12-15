@@ -13,7 +13,12 @@
     ".bub .row b{flex:0 0 auto;font-weight:800;font-size:.92em;color:var(--p);background:#f3f3f3;background:color-mix(in srgb,var(--p) 12%,#fff);border:1.5px solid #ddd;border-color:color-mix(in srgb,var(--p) 32%,#fff);border-radius:999px;padding:2px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}",
     ".bub .row.tap{cursor:pointer}",
     ".bub .row.tap:active{background:color-mix(in srgb,var(--p) 10%,transparent);border-radius:8px}",
-    ".bub .row .eye{flex:0 0 auto;font-size:.8em;opacity:.55;font-style:normal}",
+    ".bub .icards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 2px}",
+    ".bub .icard{display:flex;flex-direction:column;min-width:0;padding:0;background:#fff;color:#222;border:1px solid #00000014;border-radius:14px;overflow:hidden;box-shadow:0 4px 12px #00000014;text-align:center;transform:none;cursor:pointer}",
+    ".bub .icard:active{translate:0 1px}",
+    ".bub .icard img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#f2f2f2;border:0;border-radius:0}",
+    ".bub .icard b{display:block;padding:6px 7px 0;font-size:.78em;line-height:1.35;font-weight:700;overflow-wrap:anywhere;color:#222}",
+    ".bub .icard span{display:block;padding:3px 7px 9px;font-size:.85em;font-weight:800;color:var(--p);white-space:nowrap}",
     ".bub .hint{font-size:.78em;opacity:.6;margin-top:8px}",
     "html body .pg .ac .cat .hl{outline:4px solid var(--p);outline-offset:3px;animation:hlz 1.5s ease 2}",
     "@keyframes hlz{0%,100%{outline-color:var(--p)}50%{outline-color:#0000}}"
@@ -84,6 +89,10 @@
     if (/بكام|كام|سعر|اسعار|price/.test(t)) return "";
     var hit = null, ki = -1;
     for (var i = 0; i < KEYS.length; i++) if (KEYS[i][0].test(t)) { hit = KEYS[i]; ki = i; break; }
+    if (/صور|صورة|صوره|photo|picture|image/.test(t)) {
+      var pics = cards().filter(function (c) { return c.v; });
+      if (pics.length) return "أيوه عندنا صور للمنيو، دي أحلاها:\n" + pics.slice(0, 4).map(function (c) { return c.name + ": " + c.price + " ج"; }).join("\n");
+    }
     var ask = /عندكم|عندك|منيو|اكل ايه|عايز اكل|عاوز اكل|جعان|محتار|رشح|ترشح|اقترح|اختار|انصح|احسن|افضل|الاكثر|بتاعكم|اللي عندكم|فيه ايه|في ايه|نفسي في|عايز حاجه|عاوز حاجه|حاجه حلوه|حاجة حلوة|حاجه خفيفه/.test(t);
     if (!ask && !hit) return "";
     var ok = cards().filter(function (c) { return c.v; });
@@ -118,7 +127,7 @@
 
   // الدوسة على صنف في الرد توديه لكارته
   document.addEventListener("click", function (e) {
-    var r = e.target.closest && e.target.closest(".bub .row");
+    var r = e.target.closest && e.target.closest(".bub .icard");
     if (!r || !r.dataset.n) return;
     showCard(r.dataset.n);
   }, true);
@@ -128,16 +137,24 @@
     if (!bub || !bub.classList || !bub.classList.contains("bub")) return;
     var rows = bub.querySelectorAll(".row"), linked = 0;
     [].forEach.call(rows, function (r) {
-      if (r.dataset.n) { linked++; return; }
       var nm = r.querySelector("bdi"); if (!nm) return;
-      var c = cardOf(nm.textContent);
-      if (!c) return;
-      r.classList.add("tap"); r.dataset.n = c.id; r.title = "شوف صورة الصنف";
-      if (!r.querySelector(".eye")) { var i = document.createElement("i"); i.className = "eye"; i.textContent = "👁"; r.append(i); }
-      linked++;
+      var c = cardOf(nm.textContent); if (!c) return;
+      var src = c.el.querySelector("img"); src = src ? (src.getAttribute("src") || src.src) : "";
+      var card = document.createElement("button");
+      card.type = "button"; card.className = "icard"; card.dataset.n = c.id;
+      card.setAttribute("aria-label", c.name + " — " + c.price + " ج، شوفه في المنيو");
+      if (src) { var im = document.createElement("img"); im.src = src; im.alt = c.name; im.loading = "lazy"; im.decoding = "async"; card.append(im); }
+      var b = document.createElement("b"); b.textContent = c.name; card.append(b);
+      var sp = document.createElement("span"); sp.textContent = c.price + " ج"; card.append(sp);
+      var grid = r.previousElementSibling;
+      if (!grid || !grid.classList || !grid.classList.contains("icards")) {
+        grid = document.createElement("div"); grid.className = "icards";
+        r.parentNode.insertBefore(grid, r);
+      }
+      grid.append(card); r.remove(); linked++;
     });
     if (linked && !bub.querySelector(".hint")) {
-      var h = document.createElement("div"); h.className = "hint"; h.textContent = "دوس على أي صنف تشوف صورته في المنيو"; bub.append(h);
+      var h = document.createElement("div"); h.className = "hint"; h.textContent = "دوس على صورة الصنف تشوفه في المنيو"; bub.append(h);
     }
   }
   function watch() {
