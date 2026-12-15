@@ -179,6 +179,11 @@
     set: function (v) { orig = v; }
   });
 
+  // الطلب خلص (زرار واتساب) → ننسى سياق الاقتراحات. السياق كله في ذاكرة الصفحة بس
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("#od")) last = null;
+  }, true);
+
   // الدوسة على صنف في الرد توديه لكارته
   document.addEventListener("click", function (e) {
     var r = e.target.closest && e.target.closest(".bub .icard");
