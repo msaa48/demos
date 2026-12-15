@@ -19,7 +19,7 @@ function home(){
  $("#ar").onclick=()=>archive();
  P.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>type(T[b.dataset.i]));
  $("#keys").onclick=keys;
-  $("#pr").onclick=()=>{const go=()=>window.privateUI({view,say,call,API,pw,json,esc,home});if(window.privateUI)return go();const e=document.createElement("script");e.src="private.js?v=1";e.onload=go;e.onerror=()=>say("التحميل فشل");document.head.append(e)};
+  $("#pr").onclick=()=>{const go=()=>window.privateUI({view,say,call,API,pw,json,esc,home});if(window.privateUI)return go();const e=document.createElement("script");e.src="private.js?v=2";e.onload=go;e.onerror=()=>say("التحميل فشل");document.head.append(e)};
  $("#ta").onclick=async()=>{const name=$("#tn").value.trim(),dir=$("#td").value.trim().toLowerCase();
   if(!name||!/^[a-z][a-z0-9-]{2,20}$/.test(dir)||T.some(t=>t.dir===dir))return say("اكتب اسم عربي واسم إنجليزي جديد");
   const next=[...T,{dir,name,kind:"menu",rules:$("#tr").value.trim()}];say("بنشر...");

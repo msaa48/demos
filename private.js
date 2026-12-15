@@ -16,7 +16,7 @@ window.privateUI = ({ view, say, call, API, pw, json, esc, home }) => {
     view("<p>بحمّل...</p>"); const L = await list(), R = await json("restaurants/list.json").catch(() => []);
     view(`<button id="back">رجوع</button><h3>ديموهات خاصة</h3>
 <label>البيانات من مطعم<select id="src">${R.map(r => `<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join("")}</select></label>
-<label>لينك الموقع (للتوثيق)<input id="url" dir="ltr"></label><label>تسجيل الشاشة أو لحد ٤ صور<input type="file" id="f" accept="image/*,video/*" multiple></label><button id="gen">ولّد التصميم</button><hr>
+<label>لينك الموقع (للتوثيق)<input id="url" dir="ltr"></label><label>تسجيل الشاشة أو لحد ٤ صور<input type="file" id="f" accept="image/*,video/*" multiple></label><button id="gen">ولّد التصميم</button><hr><h4>نسخة طبق الأصل من موقع</h4><input id="cu" dir="ltr" placeholder="https://..."><button id="cp">انسخ وضيف المساعد</button><hr>
 <select id="flt"><option value="">كل التصنيفات</option>${ST.map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select><div id="ls"></div>`);
     $("#back").onclick = home; if (msg) say(msg);
     const show = () => {
@@ -26,12 +26,38 @@ window.privateUI = ({ view, say, call, API, pw, json, esc, home }) => {
         d.innerHTML = `<b>${esc(x.name)}</b> <small>${esc(x.date)}</small><br><a href="private/${esc(x.slug)}/" target="_blank">افتح</a><select>${ST.map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select><button type="button">عدّل</button><button type="button">🗑 أرشيف</button>`;
         const s = d.querySelector("select"), [ed, del] = d.querySelectorAll("button"); s.value = x.status;
         s.onchange = async () => { x.status = s.value; const j = await call({ action: "publish", files: [{ path: "private/list.json", content: JSON.stringify(L) }] }); say(j.ok ? "اتصنف ✅" : j.error); };
+        if (x.kind === "clone") ed.hidden = true;
         ed.onclick = async () => { const D = await json(`private/${x.slug}/data.json`).catch(() => null); D ? edit(D, x, true) : say("لسه بيتنشر، استنى دقيقتين"); };
         del.onclick = async () => { if (!del.dataset.s) { del.dataset.s = 1; del.textContent = "تأكيد؟"; return; } const j = await call({ action: "archive", dir: "private", slug: x.slug, name: x.name }); j.ok ? main("اتنقل للأرشيف ✅") : say(j.error); };
         $("#ls").append(d);
       });
     };
     $("#flt").onchange = show; show();
+    $("#cp").onclick = async () => {
+      const u = $("#cu").value.trim(), btn = $("#cp"), rec = b => fetch(API + "site-record", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw, ...b }) }).then(r => r.json());
+      if (!/^https?:\/\//.test(u)) return say("اكتب اللينك كامل");
+      btn.disabled = true;
+      try {
+        say("بسجّل الموقع وبنسخ الصفحة… دقيقة أو اتنين");
+        let j = await rec({ action: "start", url: u }); if (!j.ok) throw Error(j.error);
+        let job = j.job;
+        for (let i = 0; i < 70 && ["queued", "running"].includes(job.status); i++) { await new Promise(r => setTimeout(r, 5000)); job = (await rec({ action: "status", id: job.id })).job || job; }
+        if (job.status !== "done") throw Error("التسجيل فشل: " + (job.detail || job.reason || job.status));
+        if (!job.page) throw Error("الصفحة ما اتنسختش");
+        say("الذكاء بيختار مكان الزرار…");
+        const imgs = await Promise.all(job.shots.slice(0, 3).map(async x => { const b = await (await fetch(x)).blob(); return (await shrink(b, 900)).split(",")[1]; }));
+        const g = await fetch(API + "design-gen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw, images: imgs, mode: "place" }) }).then(r => r.json());
+        if (!g.ok) throw Error(g.error);
+        let html = await (await fetch(job.page)).text();
+        const tag = `<script src="../assist.js" data-pos="${g.look.pos}"></scr` + "ipt>";
+        html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, () => tag + "</body>") : html + tag;
+        const slug = "c-" + Date.now().toString(36), L = await list(), host = new URL(u).hostname.replace(/^www\./, "");
+        L.push({ slug, name: host, date: new Date().toISOString().slice(0, 10), url: u, status: "new", kind: "clone", pos: g.look.pos });
+        const r = await call({ action: "publish", files: [{ path: `private/${slug}/index.html`, content: html }, { path: "private/list.json", content: JSON.stringify(L) }] });
+        if (!r.ok) throw Error(r.error);
+        main("اتنشر ✅ مكان الزرار: " + g.look.pos + ". اللينك هيشتغل خلال دقيقتين");
+      } catch (e) { say(e.message); btn.disabled = false; }
+    };
     $("#gen").onclick = async () => {
       const files = [...$("#f").files].slice(0, 4); if (!files.length) return say("ارفع التسجيل الأول");
       const b = $("#gen"); b.disabled = true; say("بيولّد التصميم… ممكن ياخد دقيقتين");

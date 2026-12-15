@@ -1,7 +1,7 @@
 // بيفتح الموقع بحجم موبايل، بيسجّل فيديو وهو بينزل بالراحة، ويطلّع ٤ لقطات.
 // لو الموقع حاجبنا أو محتاج تسجيل دخول بيبلّغ بالسبب بدل ما يطلّع فيديو فاضي.
 import { chromium } from "playwright";
-import { readFile, stat, mkdir, copyFile } from "node:fs/promises";
+import { readFile, stat, mkdir, copyFile, writeFile } from "node:fs/promises";
 
 const { JOB_ID, JOB_TOKEN, SITE_URL, API } = process.env;
 const DIR = "out", W = 390, H = 844;
@@ -91,6 +91,19 @@ async function main() {
       await snap(i + 1);
     }
     await sleep(800);
+    // نسخة الصفحة الحقيقية (HTML + CSS من غير سكربتات) عشان النسخ طبق الأصل
+    try {
+      const html = await page.evaluate(() => {
+        const css = [...document.styleSheets].map(s => { try { return [...s.cssRules].map(r => r.cssText).join("\n"); } catch { return ""; } }).join("\n");
+        const d = document.documentElement.cloneNode(true);
+        d.querySelectorAll("script,noscript,meta[http-equiv],base,link[rel=preload],link[rel=modulepreload]").forEach(e => e.remove());
+        d.querySelectorAll("[onclick],[onload]").forEach(e => { e.removeAttribute("onclick"); e.removeAttribute("onload"); });
+        const h = d.querySelector("head") || d.insertBefore(document.createElement("head"), d.firstChild);
+        h.insertAdjacentHTML("afterbegin", `<base href="${location.href}"><style>${css.replace(/<\/style/gi, "")}</style>`);
+        return "<!doctype html>" + d.outerHTML;
+      });
+      if (html.length < 4e6) { await writeFile(`${DIR}/page.html`, html); shotNames.push({ name: "page.html", mime: "text/html" }); }
+    } catch (e) { console.log("no snapshot", e.message); }
     const vpath = await page.video().path();
     await ctx.close(); await browser.close();
     const files = [...shotNames];
