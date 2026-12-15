@@ -15,10 +15,11 @@ $("#g").onclick=async()=>{P.style.display="block";if(pw)return home();let note="
  $("#in").onclick=async()=>{const r=await login($("#pw").value);if(r.ok)return home();say(r.error||"مفتاح جيت هب مالوش صلاحية كتابة على demos")}};
 const page=(title,body)=>`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head><body>${body}</body></html>\n`;
 function home(){
- view(`<button id="keys">🔑 مفاتيح الذكاء الاصطناعي</button><h3>اختار النشاط</h3>${T.map((t,i)=>`<button data-i="${i}">${esc(t.name)}</button>`).join("")}<hr><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><textarea id="tr" rows="4" placeholder="قواعد المساعد: العميل ده مين؟ يسأله عن إيه؟ وممنوع يقول إيه؟"></textarea><button id="ta">ضيف النوع</button><hr><button id="ar">🗄 الأرشيف</button>`);
+ view(`<button id="keys">🔑 مفاتيح الذكاء الاصطناعي</button><button id="pr">⭐ ديموهات خاصة</button><h3>اختار النشاط</h3>${T.map((t,i)=>`<button data-i="${i}">${esc(t.name)}</button>`).join("")}<hr><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><textarea id="tr" rows="4" placeholder="قواعد المساعد: العميل ده مين؟ يسأله عن إيه؟ وممنوع يقول إيه؟"></textarea><button id="ta">ضيف النوع</button><hr><button id="ar">🗄 الأرشيف</button>`);
  $("#ar").onclick=()=>archive();
  P.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>type(T[b.dataset.i]));
  $("#keys").onclick=keys;
+  $("#pr").onclick=()=>{const go=()=>window.privateUI({view,say,call,API,pw,json,esc,home});if(window.privateUI)return go();const e=document.createElement("script");e.src="private.js?v=1";e.onload=go;e.onerror=()=>say("التحميل فشل");document.head.append(e)};
  $("#ta").onclick=async()=>{const name=$("#tn").value.trim(),dir=$("#td").value.trim().toLowerCase();
   if(!name||!/^[a-z][a-z0-9-]{2,20}$/.test(dir)||T.some(t=>t.dir===dir))return say("اكتب اسم عربي واسم إنجليزي جديد");
   const next=[...T,{dir,name,kind:"menu",rules:$("#tr").value.trim()}];say("بنشر...");
