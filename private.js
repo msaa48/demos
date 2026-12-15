@@ -49,7 +49,7 @@ window.privateUI = ({ view, say, call, API, pw, json, esc, home }) => {
         const g = await fetch(API + "design-gen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw, images: imgs, mode: "place" }) }).then(r => r.json());
         if (!g.ok) throw Error(g.error);
         let html = await (await fetch(job.page)).text();
-        const mt = html.match(/name="x-clone" content="(\w):([\d.]+)"/); say("اتنسخ بطريقة " + (mt ? ({ A: "الصفحة الأصلية بسكربتاتها", B: "اللقطة المرسومة", C: "اللقطة مع إظهار الأنيميشن" }[mt[1]] + " (فرق عن الأصل " + mt[2] + ")") : "") + ". بنشر…");
+        const mt = html.match(/name="x-clone" content="(\w):([\d.]+)"/); say("اتنسخ بطريقة " + (mt ? ({ A: "الصفحة الأصلية بسكربتاتها", B: "اللقطة المرسومة", C: "اللقطة مع إظهار الأنيميشن", D: "اللقطة بخطوطها وصورها جواها", E: "اللقطة الكاملة (خطوط وصور + أنيميشن)" }[mt[1]] + " (فرق عن الأصل " + mt[2] + ")") : "") + ". بنشر…");
         const tag = `<script src="../assist.js" data-pos="${g.look.pos}"></scr` + "ipt>";
         html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, () => tag + "</body>") : html + tag;
         const slug = "c-" + Date.now().toString(36), L = await list(), host = new URL(u).hostname.replace(/^www\./, "");

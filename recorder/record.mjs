@@ -51,6 +51,13 @@ async function main() {
   });
   await ctx.addInitScript(() => { Object.defineProperty(navigator, "webdriver", { get: () => undefined }); });
   const page = await ctx.newPage();
+  // كل الخطوط والصور اللي الصفحة حمّلتها، عشان نحطها جوه النسخة (من غير ما نعتمد على الموقع الأصلي)
+  const RES = new Map();
+  page.on("response", async r => { try {
+    const ct = (r.headers()["content-type"] || "").split(";")[0], u = r.url();
+    if (r.status() !== 200 || !/^(font\/|application\/font|application\/x-font|application\/vnd\.ms-fontobject|image\/(?!svg\+xml$))/.test(ct) && !/\.(woff2?|ttf|otf)(\?|$)/i.test(u) && ct !== "image/svg+xml") return;
+    const b = await r.body(); if (b.length < 600_000) RES.set(u, { ct: ct || "application/octet-stream", b });
+  } catch {} });
   const shotNames = [];
   const snap = async n => { await page.screenshot({ path: `${DIR}/s${n}.jpg`, type: "jpeg", quality: 80 }); shotNames.push({ name: `s${n}.jpg`, mime: "image/jpeg" }); };
   let blocked = null;
@@ -108,8 +115,12 @@ async function main() {
         // الصور الحالية: نثبّت المصدر اللي اتحمّل فعلًا (currentSrc)
         document.querySelectorAll("img").forEach(i => { if (i.currentSrc) { i.setAttribute("src", i.currentSrc); i.removeAttribute("srcset"); } });
         document.querySelectorAll("picture source").forEach(s => s.remove());
-        const css = [...document.styleSheets].map(s => { try { return [...s.cssRules].map(r => r.cssText).join("\n"); } catch { return ""; } }).join("\n");
+        const ok = new Set(); let css = "";
+        for (const sh of document.styleSheets) { try { const t = [...sh.cssRules].map(r => r.cssText).join("\n"); css += `/* ${sh.href || "inline"} */\n${t}\n`; ok.add(sh.ownerNode); } catch {} }
         const d = document.documentElement.cloneNode(true);
+        // الستايلات اللي اتقرت (inline أو link) بتتشال من النسخة لأنها كلها في style واحد بنفس الترتيب
+        const all = [...document.querySelectorAll("style,link[rel=stylesheet]")], mine = [...d.querySelectorAll("style,link[rel=stylesheet]")];
+        all.forEach((e, i) => { if (ok.has(e) && mine[i]) mine[i].remove(); });
         d.querySelectorAll("script,noscript,meta[http-equiv],base,link[rel=preload],link[rel=modulepreload]").forEach(e => e.remove());
         d.querySelectorAll("*").forEach(e => { for (const a of [...e.attributes]) if (/^on/i.test(a.name)) e.removeAttribute(a.name); });
         const h = d.querySelector("head") || d.insertBefore(document.createElement("head"), d.firstChild);
@@ -118,6 +129,12 @@ async function main() {
       });
       cands.B = B;
       cands.C = B.replace(/<\/head>/i, "<style>.elementor-invisible,.wow,.animated,[class*=animate],[class*=aos],[class*=reveal],[class*=fade]{visibility:visible!important;opacity:1!important}[data-aos]{opacity:1!important;transform:none!important}</style></head>");
+      const inl = h => { let total = 0, out = h;
+        const items = [...RES].sort((x, y) => (/font|woff|ttf|otf/i.test(y[1].ct + y[0]) ? 1 : 0) - (/font|woff|ttf|otf/i.test(x[1].ct + x[0]) ? 1 : 0));
+        for (const [u, { ct, b }] of items) { if (total + b.length > 7e6) continue; if (!out.includes(u) && !out.includes(u.replace(/&/g, "&amp;"))) continue;
+          const d = `data:${ct};base64,${b.toString("base64")}`; total += b.length; out = out.split(u).join(d).split(u.replace(/&/g, "&amp;")).join(d); }
+        return out; };
+      cands.D = inl(B); cands.E = inl(cands.C);
     } catch (e) { console.log(`::notice::no snapshot ${e.message.split("\n")[0]}`); }
     const vpath = await page.video().path();
     await ctx.close();
@@ -129,11 +146,11 @@ async function main() {
     const cmp = await browser.newPage();
     const diff = async (a, b) => cmp.evaluate(async ([a, b]) => {
       const load = s => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = "data:image/jpeg;base64," + s; });
-      const [x, y] = await Promise.all([load(a), load(b)]), W = 80, Hh = 170, g = i => { const c = document.createElement("canvas"); c.width = W; c.height = Hh; const t = c.getContext("2d"); t.drawImage(i, 0, 0, W, Hh); return t.getImageData(0, 0, W, Hh).data; };
+      const [x, y] = await Promise.all([load(a), load(b)]), W = 160, Hh = 340, g = i => { const c = document.createElement("canvas"); c.width = W; c.height = Hh; const t = c.getContext("2d"); t.drawImage(i, 0, 0, W, Hh); return t.getImageData(0, 0, W, Hh).data; };
       const p = g(x), q = g(y); let s = 0; for (let k = 0; k < p.length; k += 4) s += Math.abs(p[k] - q[k]) + Math.abs(p[k + 1] - q[k + 1]) + Math.abs(p[k + 2] - q[k + 2]); return s / (p.length / 4) / 765;
     }, [a, b]);
     for (const [k, raw] of Object.entries(cands)) {
-      if (!raw || raw.length > 4e6) continue;
+      if (!raw || raw.length > 14e6) continue;
       const html = raw.replace(/<head[^>]*>/i, m => m + `<base href="${SITE_URL}">`);
       const c2 = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "ar-EG", userAgent: "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" });
       try {
@@ -148,7 +165,7 @@ async function main() {
           tot += await diff(orig[i], shot); n++;
         }
         const score = n ? tot / n : 1; console.log(`::notice::candidate ${k} ${score.toFixed(4)} len=${html.length}`);
-        if (!best || score < best.score) best = { k, score, html };
+        const adj = score - ("DE".includes(k) ? 0.002 : 0); if (!best || adj < best.adj) best = { k, score, adj, html };
       } catch (e) { console.log(`::notice::candidate ${k} failed ${e.message.split("\n")[0]}`); }
       await c2.close().catch(() => {});
     }
