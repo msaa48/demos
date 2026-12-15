@@ -26,7 +26,7 @@ const LIB = `(() => {
     else if (m.t === "rm") fwd ? del(m.id) : ins(m.p, m.h, m.b);
   } };
   window.__idle = async () => { const s = new Set(); const o = new MutationObserver(l => l.forEach(m => { if (m.type === "attributes" && m.target.dataset) s.add(m.target.dataset.mid + "|" + m.attributeName); })); o.observe(document.documentElement, { attributes: true, subtree: true }); await new Promise(r => setTimeout(r, 1100)); o.disconnect(); return [...s]; };
-  window.__probe = async (cid, ign) => {
+  window.__probe = async (cid, ign, manual) => {
     const ig = new Set(ign), muts = [], stamp = e => [e, ...e.querySelectorAll("*")].forEach(x => { if (!x.dataset.mid) x.dataset.mid = "x" + (window.__n = (window.__n || 0) + 1); });
     const o = new MutationObserver(list => { for (const m of list) {
       const pid = m.target.dataset && m.target.dataset.mid;
@@ -37,7 +37,7 @@ const LIB = `(() => {
     } });
     o.observe(document.documentElement, { attributes: true, attributeOldValue: true, childList: true, subtree: true });
     const el = document.querySelector('[data-cid="' + cid + '"]'); if (!el) return null;
-    el.click(); await new Promise(r => setTimeout(r, 900)); o.disconnect();
+    if (!manual) el.click(); await new Promise(r => setTimeout(r, manual ? 1500 : 900)); o.disconnect();
     return muts;
   };
 })()`;
@@ -184,12 +184,16 @@ async function main() {
       ctx.on("page", p => p.close().catch(() => {}));
       await page.evaluate(() => scrollTo(0, 0)); await sleep(500);
       const ign = await page.evaluate(() => window.__idle());
-      const t1 = Date.now(); let size = 0;
+      const t1 = Date.now(); let size = 0, real = 0;
       for (let i = 0; i < N && Date.now() - t1 < 100000 && size < 600000; i++) {
-        const muts = await page.evaluate(([i, ign]) => window.__probe(i, ign), [i, ign]).catch(() => null);
+        let muts = await page.evaluate(([i, ign]) => window.__probe(i, ign), [i, ign]).catch(() => null);
+        if (!(muts && muts.length)) { // ضغطة حقيقية بالماوس زي المستخدم (لو العنصر ظاهر)
+          const r = await page.evaluate(i => { const e = document.querySelector('[data-cid="' + i + '"]'); if (!e) return null; e.scrollIntoView({ block: "center" }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, b.width, b.height]; }, i).catch(() => null);
+          if (r && r[2] > 1 && r[3] > 1) { await sleep(500); const pr = page.evaluate(([i, ign]) => window.__probe(i, ign, true), [i, ign]).catch(() => null); await sleep(150); await page.mouse.click(r[0], r[1]).catch(() => {}); muts = await pr; real++; }
+        }
         if (muts && muts.length && muts.length < 400) { REC[i] = muts; size += JSON.stringify(muts).length; await page.evaluate(m => window.__apply(m, false), muts).catch(() => {}); await sleep(250); }
       }
-      console.log(`::notice::interactions ${Object.keys(REC).length}/${N}`);
+      console.log(`::notice::interactions ${Object.keys(REC).length}/${N} (real clicks tried ${real})`);
     } catch (e) { console.log(`::notice::probe failed ${String(e.message).split("\n")[0].slice(0, 120)}`); }
     const vpath = await page.video().path();
     await ctx.close();
