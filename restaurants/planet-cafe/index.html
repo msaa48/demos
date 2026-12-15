@@ -1,1 +1,66 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>كافيه و مطعم بلانيت</title></head><body><script src="../core/app.js"></script></body></html>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>كافيه و مطعم بلانيت</title><style>
+/* غلاف الرئيسية: الصورة كاملة من غير قص، واللوجو والاسم تحت الصورة */
+html body .pg .ph{min-height:0!important;flex:0 0 auto!important;padding:0 0 30px!important;background:var(--bg)!important;color:var(--fg)!important;justify-content:flex-start!important}
+html body .pg .ph:after{display:none!important}
+html body .pg .ph>img.cv{position:static!important;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;animation:none!important;display:block!important}
+html body .pg .ph>img.lg{width:86px!important;height:86px!important;margin:-43px auto 0!important;border-color:var(--bg,#fff)!important;box-shadow:0 8px 22px #0003!important}
+html body .pg .ph h1{color:var(--p)!important;text-shadow:none!important;font-size:1.9rem!important;margin:10px 0 0!important;padding:0 16px!important}
+html body .pg .ph p{color:var(--fg)!important;text-shadow:none!important;padding:0 16px!important;opacity:.82}
+@media (min-width:700px){html body .pg .ph>img.cv{height:58vh!important;width:auto!important;max-width:100%!important;margin:0 auto!important}}
+/* كتالوج الأصناف تحت الأزرار: شبكة عمودين */
+html body .pg .ac .cat{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0;margin:2px 0 4px}
+html body .pg .ac .cat .cth{grid-column:1/-1;margin:6px 0 0;text-align:center;color:var(--p)!important;background:none!important;font-size:1.15rem;font-weight:800;border:0;padding:0;text-shadow:none;transform:none;background:none}
+html body .pg .ac .cat .cts{grid-column:1/-1;margin:-6px 0 2px;text-align:center;font-size:.82rem;opacity:.7}
+html body .pg .ac .cat .ct{display:flex;flex-direction:column;min-width:0;padding:0;overflow:hidden;border-radius:16px;background:#fff!important;color:var(--fg)!important;border:1px solid #00000014;box-shadow:0 6px 18px #0000001a;text-align:center;transform:none}
+html body .pg .ac .cat .ct img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border:0;border-radius:0}
+html body .pg .ac .cat .ct .cn{flex:1 1 auto;padding:8px 7px 0;font-size:.92rem;font-weight:700;line-height:1.4;overflow-wrap:anywhere;color:var(--fg)!important}
+html body .pg .ac .cat .ct .cp{padding:3px 7px 10px;font-size:.9rem;font-weight:800;color:var(--p)!important;white-space:nowrap}
+html body .pg .ac .cat .ct.on{box-shadow:0 0 0 3px var(--p) inset,0 6px 18px #0000001a}
+html body .pg .ac .cat .ct.on .cp:after{content:" ✓"}
+</style></head><body><script src="../core/app.js"></script><script>
+(function(){
+ var CAT=[
+  {f:"img-c-panee.webp",   n:"طبق دجاج بانيه مقلي", p:"259.99"},
+  {f:"img-c-sand.webp",    n:"ساندوتش كريسبي تشيكن", p:"169.99"},
+  {f:"img-c-crepe.webp",   n:"كريب كريسبي تشيكن",    p:"140.99"},
+  {f:"img-c-molten.webp",  n:"مولتن كيك",            p:"125.99"},
+  {f:"img-c-cinnamon.webp",n:"سينابون",              p:"89.99"},
+  {f:"img-c-hotchoc.webp", n:"شوكولاتة ساخنة",       p:"75.99"}
+ ];
+ var done=false;
+ function put(){
+  if(done)return true;
+  var ac=document.querySelector(".pg .ac");
+  if(!ac||!document.querySelector("main .it"))return false;
+  if(ac.querySelector(".cat")){done=true;return true;}
+  var box=document.createElement("div");box.className="cat";
+  var h=document.createElement("h2");h.className="cth";h.textContent="من المنيو";box.append(h);
+  var s=document.createElement("p");s.className="cts";s.textContent="دوس على أي صنف يتحط في طلبك";box.append(s);
+  CAT.forEach(function(c){
+   var b=document.createElement("button");b.type="button";b.className="ct";
+   var im=document.createElement("img");im.src=c.f;im.alt=c.n;
+   var nm=document.createElement("span");nm.className="cn";nm.textContent=c.n;
+   var pr=document.createElement("span");pr.className="cp";pr.textContent=c.p+" ج";
+   b.append(im,nm,pr);
+   b.onclick=function(){
+    var items=[].slice.call(document.querySelectorAll("main .it"));
+    for(var i=0;i<items.length;i++){
+     var t=items[i].querySelector("b");
+     if(t&&t.textContent.trim()===c.n){
+      var plus=items[i].querySelector('[data-d="1"]');
+      if(plus){plus.click();b.classList.add("on");}
+      return;
+     }
+    }
+   };
+   box.append(b);
+  });
+  ac.append(box);done=true;return true;
+ }
+ if(!put()){
+  var ob=new MutationObserver(function(){if(put())ob.disconnect();});
+  ob.observe(document.body,{childList:true,subtree:true});
+  setTimeout(function(){ob.disconnect();put();},12000);
+ }
+})();
+</script></body></html>
