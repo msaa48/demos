@@ -40,7 +40,7 @@ html body .pg .ac .cat .cd span{display:block;padding:3px 9px 10px;font-size:1re
       if(!price)return;
       var a=document.createElement("a");a.className="cd";a.href="#menu";
       a.dataset.n=its.indexOf(hit);a.dataset.name=c[1];a.dataset.v=c[2]?"1":"0";
-      var im=document.createElement("img");im.src=c[0];im.alt=c[1];im.loading="lazy";im.decoding="async";
+      var im=document.createElement("img");im.src=c[0];im.alt=c[1];im.decoding="async";
       var nm=document.createElement("b");nm.textContent=c[1];
       var pr=document.createElement("span");pr.textContent=price;
       a.appendChild(im);a.appendChild(nm);a.appendChild(pr);cards.push(a);
