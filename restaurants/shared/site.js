@@ -204,6 +204,28 @@
       for (var i = 0; i < items.length; i++) if (key(items[i].name) === key(full)) { nm.textContent = items[i].name; pv.remove(); break; }
     });
     var rows = bub.querySelectorAll(".row"), linked = 0;
+
+    // سطور رد عربي «اسم الصنف: 220 ج» → كروت صور (الأسماء اللاتينية بتيجي صفوف من core)
+    var agrid = null, alinked = 0;
+    [].forEach.call([].slice.call(bub.children), function (el) {
+      if (el.nodeType !== 1 || el.children.length || el.classList.contains("row") || el.classList.contains("icards") || el.classList.contains("hint")) return;
+      var t = (el.textContent || "").trim();
+      var m = t.match(/^[\u2022\-\s]*(.+?)\s*[:\uFF1A\-\u2013\u2014]\s*([0-9\u0660-\u0669][0-9\u0660-\u0669.,]*)\s*(?:ج|جنيه)?\s*$/);
+      if (!m) return;
+      var c = cardOf(m[1].trim()); if (!c) return;
+      if (!agrid) { agrid = document.createElement("div"); agrid.className = "icards"; el.parentNode.insertBefore(agrid, el); }
+      var src = c.el.querySelector("img"); src = src ? (src.getAttribute("src") || src.src) : "";
+      var card = document.createElement("button");
+      card.type = "button"; card.className = "icard"; card.dataset.n = c.id;
+      card.setAttribute("aria-label", c.name + " — " + c.price + " ج، شوفه في المنيو");
+      if (src) { var im2 = document.createElement("img"); im2.src = src; im2.alt = c.name; im2.loading = "lazy"; im2.decoding = "async"; card.append(im2); }
+      var tx2 = document.createElement("div"); tx2.className = "ict";
+      var b2 = document.createElement("b"); b2.textContent = c.name; tx2.append(b2);
+      var sp2 = document.createElement("span"); sp2.textContent = c.price + " ج"; tx2.append(sp2);
+      card.append(tx2);
+      agrid.append(card); el.remove(); alinked++;
+    });
+    if (alinked) linked += alinked;
     [].forEach.call(rows, function (r) {
       var nm = r.querySelector("bdi"); if (!nm) return;
       var c = cardOf(nm.textContent); if (!c) return;
