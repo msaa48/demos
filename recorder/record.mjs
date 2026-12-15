@@ -105,7 +105,7 @@ async function main() {
     const cands = {};
     try {
       cands.A = (await resp.text()).replace(/<base\b[^>]*>/gi, "");
-      const B = await page.evaluate(async () => {
+      const Bx = await page.evaluate(async () => {
         // فك الصور الكسولة وكل مصادرها
         for (const e of document.querySelectorAll("[data-src],[data-lazy-src],[data-original],[data-srcset],[data-lazy-srcset],[data-bg],[data-background-image],[data-lazy-background]")) {
           const s = e.dataset.src || e.dataset.lazySrc || e.dataset.original, ss = e.dataset.srcset || e.dataset.lazySrcset, bg = e.dataset.bg || e.dataset.backgroundImage || e.dataset.lazyBackground;
@@ -116,25 +116,29 @@ async function main() {
         document.querySelectorAll("img").forEach(i => { if (i.currentSrc) { i.setAttribute("src", i.currentSrc); i.removeAttribute("srcset"); } });
         document.querySelectorAll("picture source").forEach(s => s.remove());
         const ok = new Set(); let css = "";
-        for (const sh of document.styleSheets) { try { const t = [...sh.cssRules].map(r => r.cssText).join("\n"); css += `/* ${sh.href || "inline"} */\n${t}\n`; ok.add(sh.ownerNode); } catch {} }
+        const abs = (t, base) => t.replace(/url\(\s*(["']?)(?!data:|https?:|\/\/|#|about:)([^)"']+)\1\s*\)/gi, (m, q, u) => { try { return `url("${new URL(u, base).href}")`; } catch { return m; } });
+        for (const sh of document.styleSheets) { try { const t = [...sh.cssRules].map(r => r.cssText).join("\n"); css += `/* ${sh.href || "inline"} */\n${abs(t, sh.href || document.baseURI)}\n`; ok.add(sh.ownerNode); } catch {} }
         const d = document.documentElement.cloneNode(true);
-        // الستايلات اللي اتقرت (inline أو link) بتتشال من النسخة لأنها كلها في style واحد بنفس الترتيب
-        const all = [...document.querySelectorAll("style,link[rel=stylesheet]")], mine = [...d.querySelectorAll("style,link[rel=stylesheet]")];
-        all.forEach((e, i) => { if (ok.has(e) && mine[i]) mine[i].remove(); });
         d.querySelectorAll("script,noscript,meta[http-equiv],base,link[rel=preload],link[rel=modulepreload]").forEach(e => e.remove());
         d.querySelectorAll("*").forEach(e => { for (const a of [...e.attributes]) if (/^on/i.test(a.name)) e.removeAttribute(a.name); });
         const h = d.querySelector("head") || d.insertBefore(document.createElement("head"), d.firstChild);
-        h.insertAdjacentHTML("afterbegin", `<style>${css.replace(/<\/style/gi, "")}</style>`);
-        return "<!doctype html>" + d.outerHTML;
+        const tag = `<style>${css.replace(/<\/style/gi, "")}</style>`;
+        h.insertAdjacentHTML("afterbegin", tag);
+        const keep = "<!doctype html>" + d.outerHTML;
+        // نسخة من غير الستايلات المكرّرة (الـCSS كله في style واحد بنفس الترتيب)
+        const all = [...document.querySelectorAll("style,link[rel=stylesheet]")], mine = [...d.querySelectorAll("style,link[rel=stylesheet]")].filter(e => e !== h.firstChild);
+        all.forEach((e, i) => { if (ok.has(e) && mine[i]) mine[i].remove(); });
+        return { keep, dedupe: "<!doctype html>" + d.outerHTML };
       });
-      cands.B = B;
+      const B = Bx.keep;
+      cands.B = B; cands.F = Bx.dedupe.replace(/<\/head>/i, "<style>.elementor-invisible,.wow,.animated,[class*=animate],[class*=aos],[class*=reveal],[class*=fade]{visibility:visible!important;opacity:1!important}</style></head>");
       cands.C = B.replace(/<\/head>/i, "<style>.elementor-invisible,.wow,.animated,[class*=animate],[class*=aos],[class*=reveal],[class*=fade]{visibility:visible!important;opacity:1!important}[data-aos]{opacity:1!important;transform:none!important}</style></head>");
       const inl = h => { let total = 0, out = h;
         const items = [...RES].sort((x, y) => (/font|woff|ttf|otf/i.test(y[1].ct + y[0]) ? 1 : 0) - (/font|woff|ttf|otf/i.test(x[1].ct + x[0]) ? 1 : 0));
         for (const [u, { ct, b }] of items) { if (total + b.length > 7e6) continue; if (!out.includes(u) && !out.includes(u.replace(/&/g, "&amp;"))) continue;
           const d = `data:${ct};base64,${b.toString("base64")}`; total += b.length; out = out.split(u).join(d).split(u.replace(/&/g, "&amp;")).join(d); }
         return out; };
-      cands.D = inl(B); cands.E = inl(cands.C);
+      cands.D = inl(B); cands.E = inl(cands.C); cands.G = inl(cands.F); delete cands.F;
     } catch (e) { console.log(`::notice::no snapshot ${e.message.split("\n")[0]}`); }
     const vpath = await page.video().path();
     await ctx.close();
@@ -165,7 +169,7 @@ async function main() {
           tot += await diff(orig[i], shot); n++;
         }
         const score = n ? tot / n : 1; console.log(`::notice::candidate ${k} ${score.toFixed(4)} len=${html.length}`);
-        const adj = score - ("DE".includes(k) ? 0.002 : 0); if (!best || adj < best.adj) best = { k, score, adj, html };
+        const adj = score - ("DEG".includes(k) ? 0.002 : 0); if (!best || adj < best.adj) best = { k, score, adj, html };
       } catch (e) { console.log(`::notice::candidate ${k} failed ${e.message.split("\n")[0]}`); }
       await c2.close().catch(() => {});
     }
