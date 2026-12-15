@@ -194,6 +194,15 @@
   // تزيين الردود: السطر اللي ليه صورة متأكد منها يبقى قابل للدوس، وتحته سطر تنبيه
   function decorate(bub) {
     if (!bub || !bub.classList || !bub.classList.contains("bub")) return;
+    // أسماء زي «7 UP» بتتقسم لسطر «7» + سطر «UP»؛ نلزقهم تاني لو الاسم موجود في المنيو
+    [].forEach.call(bub.querySelectorAll(".row"), function (r) {
+      var pv = r.previousElementSibling, nm = r.querySelector("bdi");
+      if (!pv || !nm || pv.children.length || pv.classList.contains("row")) return;
+      var a = (pv.textContent || "").trim(), b2 = (nm.textContent || "").trim();
+      if (!a || a.length > 4 || /\s/.test(a)) return;
+      var full = a + " " + b2;
+      for (var i = 0; i < items.length; i++) if (key(items[i].name) === key(full)) { nm.textContent = items[i].name; pv.remove(); break; }
+    });
     var rows = bub.querySelectorAll(".row"), linked = 0;
     [].forEach.call(rows, function (r) {
       var nm = r.querySelector("bdi"); if (!nm) return;
