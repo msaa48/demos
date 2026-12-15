@@ -116,7 +116,7 @@ async function main() {
       });
       cands.B = B;
       cands.C = B.replace(/<\/head>/i, "<style>.elementor-invisible,.wow,.animated,[class*=animate],[class*=aos],[class*=reveal],[class*=fade]{visibility:visible!important;opacity:1!important}[data-aos]{opacity:1!important;transform:none!important}</style></head>");
-    } catch (e) { console.log("no snapshot", e.message); }
+    } catch (e) { console.log(`::notice::no snapshot ${e.message.split("\n")[0]}`); }
     const vpath = await page.video().path();
     await ctx.close();
     // تقييم كل مرشح: نرسمه تحت عنوان ثابت ونقارن اللقطات بالأصل
@@ -145,9 +145,9 @@ async function main() {
           const shot = (await p2.screenshot({ type: "jpeg", quality: 70 })).toString("base64");
           tot += await diff(orig[i], shot); n++;
         }
-        const score = n ? tot / n : 1; console.log("candidate", k, score.toFixed(4));
+        const score = n ? tot / n : 1; console.log(`::notice::candidate ${k} ${score.toFixed(4)} len=${html.length}`);
         if (!best || score < best.score) best = { k, score, html };
-      } catch (e) { console.log("candidate", k, "failed", e.message.split("\n")[0]); }
+      } catch (e) { console.log(`::notice::candidate ${k} failed ${e.message.split("\n")[0]}`); }
       await c2.close().catch(() => {});
     }
     if (best) { await writeFile(`${DIR}/page.html`, best.html.replace(/<head[^>]*>/i, m => m + `<meta name="x-clone" content="${best.k}:${best.score.toFixed(3)}">`)); shotNames.push({ name: "page.html", mime: "text/html" }); }
