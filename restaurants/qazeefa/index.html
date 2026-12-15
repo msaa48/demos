@@ -1,1 +1,61 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>قذيفة</title></head><body><script src="../core/app.js"></script></body></html>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>قذيفة | مشويات ومندي وصواني — سوهاج</title>
+<style>
+/* شبكة صور قذيفة تحت أزرار الرئيسية */
+html body .pg .ac .cat{display:grid;gap:10px;margin:8px 0 4px}
+html body .pg .ac .cat h3{margin:6px 0 0;text-align:center;font-size:1.08rem;font-weight:800;color:var(--p)}
+html body .pg .ac .cat .cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body .pg .ac .cat .cd{display:block;min-width:0;background:#fff;border:1px solid #0001;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 4px 14px #0001;text-align:center}
+html body .pg .ac .cat .cd img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:#f2f2f2}
+html body .pg .ac .cat .cd b{display:block;padding:8px 9px 0;font-size:.9rem;line-height:1.45;font-weight:700;overflow-wrap:anywhere}
+html body .pg .ac .cat .cd span{display:block;padding:3px 9px 10px;font-size:1rem;font-weight:800;color:var(--p);white-space:nowrap}
+@media (min-width:700px){html body .pg .ac .cat .cg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head><body>
+<script src="../core/app.js"></script>
+<script>
+(function(){
+  /* الصور الحقيقية اللي محمد بعتها. الاسم لازم يطابق سطر في المنيو بالحرف، والسعر بيتقرا من المنيو نفسه. */
+  var G=[
+    ["img-g0-mxp373l3.webp","مقبلات قذيفة"],
+    ["img-g1-mxp373l3.webp","ساندوتش حواوشي"],
+    ["img-g2-mxp373l3.webp","شيش طاووك (كيلو)"],
+    ["img-g3-mxp373l3.webp","جرة حمام"],
+    ["img-g4-mxp373l3.webp","جرة موزة"],
+    ["img-g5-mxp373l3.webp","دجاجة مندي"],
+    ["img-g6-mxp373l3.webp","موزة ضاني"]
+  ];
+  var REST=["img-g7-mxp373l3.webp","img-g8-mxp373l3.webp","img-g9-mxp373l3.webp","img-g10-mxp373l3.webp","img-g11-mxp373l3.webp","img-g12-mxp373l3.webp","img-g13-mxp373l3.webp","img-g14-mxp373l3.webp","img-g15-mxp373l3.webp"];
+  function priceOf(it){var s=it.querySelectorAll("span"),i,t;for(i=0;i<s.length;i++){t=(s[i].textContent||"").trim();if(/^\d+\s*ج$/.test(t))return t}return ""}
+  function card(src,name,pr){
+    var e=document.createElement(name&&pr?"a":"div");e.className="cd";if(e.tagName==="A")e.href="#menu";
+    var im=document.createElement("img");im.src=src;im.alt=name||"قذيفة";im.loading="lazy";im.decoding="async";e.appendChild(im);
+    if(name){var b=document.createElement("b");b.textContent=name;e.appendChild(b)}
+    if(pr){var s=document.createElement("span");s.textContent=pr;e.appendChild(s)}
+    return e;
+  }
+  function build(){
+    var main=document.querySelector("main"),ac=document.querySelector(".pg .ac");
+    if(!main||!ac||ac.querySelector(".cat"))return false;
+    var its=[].slice.call(main.querySelectorAll(".it")),i,j;
+    if(its.length<10)return false;
+    var g=document.createElement("div");g.className="cg";
+    for(i=0;i<G.length;i++){
+      var hit=null,b;
+      for(j=0;j<its.length;j++){b=its[j].querySelector("b");if(b&&b.textContent.trim()===G[i][1]){hit=its[j];break}}
+      if(!hit)continue;
+      var pr=priceOf(hit);if(!pr)continue;
+      g.appendChild(card(G[i][0],G[i][1],pr));
+    }
+    if(!g.children.length)return false;
+    var g2=document.createElement("div");g2.className="cg";
+    for(i=0;i<REST.length;i++)g2.appendChild(card(REST[i],"",""));
+    var box=document.createElement("div");box.className="cat";
+    var h=document.createElement("h3");h.textContent="صور من المنيو";
+    var h2=document.createElement("h3");h2.textContent="من جوه قذيفة";
+    box.appendChild(h);box.appendChild(g);box.appendChild(h2);box.appendChild(g2);
+    ac.appendChild(box);
+    return true;
+  }
+  var n=0;(function tick(){if(build()||n++>250)return;setTimeout(tick,120)})();
+})();
+</script>
+</body></html>
