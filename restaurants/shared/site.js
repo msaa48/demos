@@ -35,8 +35,8 @@
 
   var norm = function (s) { return String(s || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[؟?.,،!]/g, " ").toLowerCase(); };
   var key = function (s) { return norm(s).replace(/[^a-z0-9\u0621-\u064a]+/g, ""); };
-  var items = [], ready = fetch("data.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (D) {
-    if (D && D.sections) D.sections.forEach(function (s) { (s.items || []).forEach(function (i) { items.push(i); }); });
+  var items = [], secs = [], ready = fetch("data.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (D) {
+    if (D && D.sections) D.sections.forEach(function (s) { (s.items || []).forEach(function (i) { items.push(i); secs.push(s.name || ""); }); });
   }).catch(function () { });
 
   // كروت الصور من الصفحة نفسها
@@ -92,29 +92,75 @@
     [/سمك|جمبري|سي ?فود|fish|shrimp|tuna|تونه/, /سمك|جمبري|سي ?فود|fish|shrimp|tuna|تونه/]
   ];
   var WHAT = ["بالفراخ", "باللحمة", "بيتزا", "كريب", "حلو", "مشروبات", "سمك"];
+  var last = null; // سياق آخر اقتراح — في ذاكرة الصفحة بس، بيتشال لما الصفحة تتقفل
+  var CHEAP = /رخيص|رخيصه|ارخص|على قد|ميزانيه|مبلغ|قليل/;
+  var EXP = /اغلى|اغلي|غالي|فخم|افخم/;
+  var MORE = /حاجه تانيه|حاجة تانية|حاجه تاني|تاني|غير كده|مش عايز ده|حاجه غير/;
   function suggest(q) {
     var t = norm(q);
-    if (/بكام|كام|سعر|اسعار|price/.test(t)) return "";
-    var hit = null, ki = -1;
-    for (var i = 0; i < KEYS.length; i++) if (KEYS[i][0].test(t)) { hit = KEYS[i]; ki = i; break; }
+    if (/بكام|كام|سعر|اسعار|price/.test(t) && !/رخيص|ارخص|اغلى|ميزانيه/.test(t)) return "";
     if (/صور|صورة|صوره|photo|picture|image/.test(t)) {
       var pics = cards().filter(function (c) { return c.v; });
       if (pics.length) return "أيوه عندنا صور للمنيو، دي أحلاها:\n" + pics.slice(0, 4).map(function (c) { return c.name + ": " + c.price + " ج"; }).join("\n");
     }
-    var ask = /عندكم|عندك|منيو|اكل ايه|عايز اكل|عاوز اكل|جعان|محتار|رشح|ترشح|اقترح|اختار|انصح|احسن|افضل|الاكثر|بتاعكم|اللي عندكم|فيه ايه|في ايه|نفسي في|عايز حاجه|عاوز حاجه|حاجه حلوه|حاجة حلوة|حاجه خفيفه/.test(t);
-    if (!ask && !hit) return "";
+    var DRINK = /مشروب|مشروبات|عصير|drink|بيبسي|كولا|شاي|قهوه|ساقع|سخن/;
+    var HOT = /سخن|سخنه|ساخن|ساخنه|هوت|شاي|شاى|قهوه|قهوة|نسكافيه|كابتشينو|hot/;
+    var COLD = /ساقع|ساقعه|ساقعين|بارد|بارده|مثلج|ايس|ice|cold/;
+    var isDrinkName = function (n) { return /pepsi|cola|كولا|بيبسي|ميرندا|mirinda|7 ?up|سفن|مياه|ماء|عصير|juice|water|فيمتو|شويبس|schweppes|ريدبول|red ?bull|شاي|قهوه|نسكافيه|كابتشينو/i.test(n); };
+    var isHotName = function (n) { return /شاي|قهوه|نسكافيه|كابتشينو|هوت ?شوكليت|hot ?choc/i.test(n); };
+    var fmt = function (a) { return a.slice(0, 4).map(function (c) { return c.name + ": " + c.price + " ج"; }).join("\n"); };
+    if (DRINK.test(t) || (last && last.topic === "drink" && /سخن|ساقع|بارد|تاني|كمان|غير/.test(t) && t.length < 26)) {
+      var drinks = items.map(function (it, n) { return { id: String(n), name: it.name, price: it.price, sec: secs[n] || "" }; })
+        .filter(function (m) { return /مشروب|drink|عصير|مياه/i.test(m.sec) || (!m.sec && isDrinkName(m.name)); });
+      if (drinks.length) {
+        var wantHot = HOT.test(t), wantCold = COLD.test(t);
+        if (wantHot || wantCold) {
+          var sel = drinks.filter(function (m) { return wantHot ? isHotName(m.name) : !isHotName(m.name); });
+          if (!sel.length) {
+            last = { topic: "drink", kw: -1, ids: [] };
+            return "مفيش عندنا " + (wantHot ? "مشروبات سخنة" : "مشروبات ساقعة") + " خالص.\nعندنا بس:\n" + fmt(drinks) + "\nتحب حاجة منهم؟";
+          }
+          last = { topic: "drink", kw: -1, ids: sel.map(function (m) { return m.id; }) };
+          return (wantHot ? "المشروبات السخنة عندنا:" : "المشروبات الساقعة عندنا:") + "\n" + fmt(sel);
+        }
+        last = { topic: "drink", kw: -1, ids: drinks.map(function (m) { return m.id; }) };
+        return "عندنا مشروبات:\n" + fmt(drinks) + "\nساقعة كلها، مفيش سخنة.";
+      }
+    }
+    var hit = null, ki = -1;
+    for (var i = 0; i < KEYS.length; i++) if (KEYS[i][0].test(t)) { hit = KEYS[i]; ki = i; break; }
+    var cheap = CHEAP.test(t), exp = EXP.test(t), more = MORE.test(t);
+    var ask = /عندكم|عندك|منيو|اكل ايه|عايز اكل|عاوز اكل|جعان|محتار|رشح|ترشح|اقترح|اختار|انصح|احسن|افضل|الاكثر|بتاعكم|اللي عندكم|فيه ايه|في ايه|نفسي في|عايز حاجه|عاوز حاجه|حاجه حلوه|حاجة حلوة|حاجه خفيفه|رخيص|ارخص|اغلى|اغلي|غالي/.test(t);
+    if (!ask && !hit && !more) return "";
+    if (!hit && last && (cheap || exp || more) && last.kw >= 0) { hit = KEYS[last.kw]; ki = last.kw; }
     var ok = cards().filter(function (c) { return c.v; });
-    var menu = items.map(function (it, n) { return { id: String(n), name: it.name, price: it.price, v: false }; });
+    var menu = items.map(function (it, n) { return { id: String(n), name: it.name, price: it.price, sec: secs[n] || "", v: false }; });
     if (!ok.length && !menu.length) return "";
-    var L = hit ? ok.filter(function (c) { return hit[1].test(norm(c.name)); }) : ok.slice();
-    var more = menu.filter(function (m) {
-      if (hit && !hit[1].test(norm(m.name))) return false;
-      return !L.some(function (c) { return c.id === m.id; });
-    });
-    L = L.concat(hit ? more : more.slice(0, Math.max(0, 4 - L.length)));
+    var L, opener;
+    if (cheap || exp) {
+      var pool = menu.filter(function (m) { return !/مشروب|حلويات|اضاف|إضاف/.test(m.sec); });
+      if (hit) { var f = pool.filter(function (m) { return hit[1].test(norm(m.name)) || hit[1].test(norm(m.sec)); }); if (f.length) pool = f; }
+      pool = pool.slice().sort(function (a, b) { return cheap ? a.price - b.price : b.price - a.price; });
+      L = pool.slice(0, 4);
+      opener = (cheap ? "أرخص حاجة عندنا" : "أغلى حاجة عندنا") + (hit ? " " + WHAT[ki] : "") + ":";
+    } else {
+      L = hit ? ok.filter(function (c) { return hit[1].test(norm(c.name)); }) : ok.slice();
+      var moreM = menu.filter(function (m) {
+        if (hit && !hit[1].test(norm(m.name))) return false;
+        return !L.some(function (c) { return c.id === m.id; });
+      });
+      L = L.concat(hit ? moreM : moreM.slice(0, Math.max(0, 4 - L.length)));
+      if (!L.length) {
+        if (!hit) return "";
+        var near = ok.concat(menu.filter(function (m) { return !ok.some(function (c) { return c.id === m.id; }); }));
+        last = { kw: -1, ids: [] };
+        return "مفيش عندنا " + WHAT[ki].replace(/^ب/, "") + " في المنيو.\nبس عندنا:\n" + fmt(near) + "\nتحب حاجة منهم؟";
+      }
+      opener = (more && !hit ? "عندنا كمان" : "أحلى حاجة" + (hit ? " " + WHAT[ki] : "")) + " عندنا:";
+    }
     if (!L.length) return "";
-    if (/رخيص|ارخص|على قد|ميزانيه|مبلغ/.test(t)) L = L.slice().sort(function (a, b) { return a.price - b.price; });
-    return "أكيد! دي أحلى حاجة" + (hit ? " " + WHAT[ki] : "") + " عندنا:\n" + L.slice(0, 4).map(function (c) { return c.name + ": " + c.price + " ج"; }).join("\n");
+    last = { kw: hit ? ki : -1, ids: L.map(function (c) { return c.id; }) };
+    return opener + "\n" + fmt(L);
   }
 
   // نلفّ askBot من غير ما نلمس core/
