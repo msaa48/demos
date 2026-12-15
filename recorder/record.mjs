@@ -91,21 +91,67 @@ async function main() {
       await snap(i + 1);
     }
     await sleep(800);
-    // نسخة الصفحة الحقيقية (HTML + CSS من غير سكربتات) عشان النسخ طبق الأصل
+    // ===== نسخ الصفحة بكل الطرق ثم اختيار الأقرب للأصل =====
+    // الأصل (اللي اتسجّل) = s1..sN.jpg. المرشحين: A الـHTML الخام بسكربتاته، B اللقطة المرسومة، C اللقطة + إظهار عناصر الأنيميشن.
+    const cands = {};
     try {
-      const html = await page.evaluate(() => {
+      cands.A = (await resp.text()).replace(/<base\b[^>]*>/gi, "");
+      const B = await page.evaluate(async () => {
+        // فك الصور الكسولة وكل مصادرها
+        for (const e of document.querySelectorAll("[data-src],[data-lazy-src],[data-original],[data-srcset],[data-lazy-srcset],[data-bg],[data-background-image],[data-lazy-background]")) {
+          const s = e.dataset.src || e.dataset.lazySrc || e.dataset.original, ss = e.dataset.srcset || e.dataset.lazySrcset, bg = e.dataset.bg || e.dataset.backgroundImage || e.dataset.lazyBackground;
+          if (s && e.tagName === "IMG") e.setAttribute("src", s); if (s && e.tagName === "SOURCE") e.setAttribute("srcset", s); if (ss) e.setAttribute("srcset", ss); if (bg) e.style.backgroundImage = /^url\(/.test(bg) ? bg : `url("${bg}")`;
+        }
+        document.querySelectorAll("img[loading=lazy]").forEach(i => i.removeAttribute("loading"));
+        // الصور الحالية: نثبّت المصدر اللي اتحمّل فعلًا (currentSrc)
+        document.querySelectorAll("img").forEach(i => { if (i.currentSrc) { i.setAttribute("src", i.currentSrc); i.removeAttribute("srcset"); } });
+        document.querySelectorAll("picture source").forEach(s => s.remove());
         const css = [...document.styleSheets].map(s => { try { return [...s.cssRules].map(r => r.cssText).join("\n"); } catch { return ""; } }).join("\n");
         const d = document.documentElement.cloneNode(true);
         d.querySelectorAll("script,noscript,meta[http-equiv],base,link[rel=preload],link[rel=modulepreload]").forEach(e => e.remove());
-        d.querySelectorAll("[onclick],[onload]").forEach(e => { e.removeAttribute("onclick"); e.removeAttribute("onload"); });
+        d.querySelectorAll("*").forEach(e => { for (const a of [...e.attributes]) if (/^on/i.test(a.name)) e.removeAttribute(a.name); });
         const h = d.querySelector("head") || d.insertBefore(document.createElement("head"), d.firstChild);
-        h.insertAdjacentHTML("afterbegin", `<base href="${location.href}"><style>${css.replace(/<\/style/gi, "")}</style>`);
+        h.insertAdjacentHTML("afterbegin", `<style>${css.replace(/<\/style/gi, "")}</style>`);
         return "<!doctype html>" + d.outerHTML;
       });
-      if (html.length < 4e6) { await writeFile(`${DIR}/page.html`, html); shotNames.push({ name: "page.html", mime: "text/html" }); }
+      cands.B = B;
+      cands.C = B.replace(/<\/head>/i, "<style>.elementor-invisible,.wow,.animated,[class*=animate],[class*=aos],[class*=reveal],[class*=fade]{visibility:visible!important;opacity:1!important}[data-aos]{opacity:1!important;transform:none!important}</style></head>");
     } catch (e) { console.log("no snapshot", e.message); }
     const vpath = await page.video().path();
-    await ctx.close(); await browser.close();
+    await ctx.close();
+    // تقييم كل مرشح: نرسمه تحت عنوان ثابت ونقارن اللقطات بالأصل
+    let best = null;
+    const TEST = "https://msaa48.github.io/demos/private/_t/";
+    const orig = [];
+    for (let i = 1; i <= shotNames.length; i++) try { orig.push((await readFile(`${DIR}/s${i}.jpg`)).toString("base64")); } catch {}
+    const cmp = await browser.newPage();
+    const diff = async (a, b) => cmp.evaluate(async ([a, b]) => {
+      const load = s => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = "data:image/jpeg;base64," + s; });
+      const [x, y] = await Promise.all([load(a), load(b)]), W = 80, Hh = 170, g = i => { const c = document.createElement("canvas"); c.width = W; c.height = Hh; const t = c.getContext("2d"); t.drawImage(i, 0, 0, W, Hh); return t.getImageData(0, 0, W, Hh).data; };
+      const p = g(x), q = g(y); let s = 0; for (let k = 0; k < p.length; k += 4) s += Math.abs(p[k] - q[k]) + Math.abs(p[k + 1] - q[k + 1]) + Math.abs(p[k + 2] - q[k + 2]); return s / (p.length / 4) / 765;
+    }, [a, b]);
+    for (const [k, raw] of Object.entries(cands)) {
+      if (!raw || raw.length > 4e6) continue;
+      const html = raw.replace(/<head[^>]*>/i, m => m + `<base href="${SITE_URL}">`);
+      const c2 = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "ar-EG", userAgent: "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" });
+      try {
+        const p2 = await c2.newPage();
+        await p2.route(TEST, r => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: html }));
+        await p2.goto(TEST, { waitUntil: "domcontentloaded", timeout: 30000 });
+        await p2.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {}); await sleep(2000);
+        let tot = 0, n = 0;
+        for (let i = 0; i < orig.length; i++) {
+          await p2.evaluate(y => scrollTo(0, y), stops[i]); await sleep(1200);
+          const shot = (await p2.screenshot({ type: "jpeg", quality: 70 })).toString("base64");
+          tot += await diff(orig[i], shot); n++;
+        }
+        const score = n ? tot / n : 1; console.log("candidate", k, score.toFixed(4));
+        if (!best || score < best.score) best = { k, score, html };
+      } catch (e) { console.log("candidate", k, "failed", e.message.split("\n")[0]); }
+      await c2.close().catch(() => {});
+    }
+    if (best) { await writeFile(`${DIR}/page.html`, best.html.replace(/<head[^>]*>/i, m => m + `<meta name="x-clone" content="${best.k}:${best.score.toFixed(3)}">`)); shotNames.push({ name: "page.html", mime: "text/html" }); }
+    await browser.close();
     const files = [...shotNames];
     const size = (await stat(vpath)).size;
     if (size < 14 * 1024 * 1024) { await copyFile(vpath, `${DIR}/video.webm`); files.push({ name: "video.webm", mime: "video/webm" }); }
