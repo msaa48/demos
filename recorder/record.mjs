@@ -5,6 +5,42 @@ import { readFile, stat, mkdir, copyFile, writeFile } from "node:fs/promises";
 
 const { JOB_ID, JOB_TOKEN, SITE_URL, API } = process.env;
 const DIR = "out", W = 390, H = 844;
+
+// كود بيشتغل جوه الصفحة: ترقيم كل العناصر (data-mid) وتحديد كل اللي بيتداس عليه (data-cid)
+const STAMP = () => {
+  let k = 0; for (const e of document.querySelectorAll("*")) e.setAttribute("data-mid", String(k++));
+  const sel = 'button,[role=button],[role=tab],[role=menuitem],summary,[aria-expanded],[aria-controls],[data-toggle],[data-bs-toggle],[data-target],.swiper-button-next,.swiper-button-prev,.slick-arrow,.owl-next,.owl-prev,[class*=toggle],[class*=hamburger],[class*=burger],[class*=menu-btn],[class*=close],a[href="#"],a[href^="javascript"],[onclick],input[type=checkbox],input[type=radio],label[for]';
+  const list = []; for (const e of document.querySelectorAll(sel)) {
+    if (e.type === "submit" || e.closest("[data-cid]") || getComputedStyle(e).pointerEvents === "none") continue;
+    e.setAttribute("data-cid", String(list.length)); list.push(e); if (list.length >= 40) break;
+  }
+  return list.length;
+};
+const LIB = `(() => {
+  const q = id => document.querySelector('[data-mid="' + id + '"]');
+  const ins = (p, h, b) => { const P = q(p); if (!P) return; const t = document.createElement("template"); t.innerHTML = h; const n = t.content.firstElementChild; if (n) P.insertBefore(n, b && q(b) || null); };
+  const del = id => { const e = q(id); if (e) e.remove(); };
+  window.__apply = (muts, fwd) => { for (const m of fwd ? muts : [...muts].reverse()) {
+    if (m.t === "a") { const e = q(m.id); if (!e) continue; const v = fwd ? m.v : m.o; v === null ? e.removeAttribute(m.n) : e.setAttribute(m.n, v); }
+    else if (m.t === "add") fwd ? ins(m.p, m.h, m.b) : del(m.i);
+    else if (m.t === "rm") fwd ? del(m.id) : ins(m.p, m.h, m.b);
+  } };
+  window.__idle = async () => { const s = new Set(); const o = new MutationObserver(l => l.forEach(m => { if (m.type === "attributes" && m.target.dataset) s.add(m.target.dataset.mid + "|" + m.attributeName); })); o.observe(document.documentElement, { attributes: true, subtree: true }); await new Promise(r => setTimeout(r, 1100)); o.disconnect(); return [...s]; };
+  window.__probe = async (cid, ign) => {
+    const ig = new Set(ign), muts = [], stamp = e => [e, ...e.querySelectorAll("*")].forEach(x => { if (!x.dataset.mid) x.dataset.mid = "x" + (window.__n = (window.__n || 0) + 1); });
+    const o = new MutationObserver(list => { for (const m of list) {
+      const pid = m.target.dataset && m.target.dataset.mid;
+      if (m.type === "attributes") { const id = pid; if (!id || /^data-(mid|cid)$/.test(m.attributeName) || ig.has(id + "|" + m.attributeName)) continue; muts.push({ t: "a", id, n: m.attributeName, o: m.oldValue, v: m.target.getAttribute(m.attributeName) }); continue; }
+      if (!pid) continue;
+      for (const a of m.addedNodes) if (a.nodeType === 1) { stamp(a); muts.push({ t: "add", p: pid, i: a.dataset.mid, h: a.outerHTML, b: a.nextElementSibling && a.nextElementSibling.dataset.mid || null }); }
+      for (const r of m.removedNodes) if (r.nodeType === 1 && r.dataset && r.dataset.mid) muts.push({ t: "rm", id: r.dataset.mid, p: pid, h: r.outerHTML, b: m.nextSibling && m.nextSibling.dataset && m.nextSibling.dataset.mid || null });
+    } });
+    o.observe(document.documentElement, { attributes: true, attributeOldValue: true, childList: true, subtree: true });
+    const el = document.querySelector('[data-cid="' + cid + '"]'); if (!el) return null;
+    el.click(); await new Promise(r => setTimeout(r, 900)); o.disconnect();
+    return muts;
+  };
+})()`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const post = async body => { const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: JOB_ID, token: JOB_TOKEN, ...body }) }); return r.json().catch(() => ({})); };
 
@@ -102,9 +138,10 @@ async function main() {
     // ===== نسخ الصفحة بكل الطرق ثم اختيار الأقرب للأصل =====
     // الأصل (اللي اتسجّل) = s1..sN.jpg. المرشحين: A الـHTML الخام بسكربتاته، B اللقطة المرسومة، C اللقطة + إظهار عناصر الأنيميشن.
     console.log(`::notice::scrolled stops=${stops.length}`);
-    const cands = {};
+    const cands = {}; let N = 0; const REC = {};
     try {
       cands.A = (await resp.text()).replace(/<base\b[^>]*>/gi, "");
+      N = await page.evaluate(STAMP).catch(() => 0);
       const Bx = await page.evaluate(async () => {
         // فك الصور الكسولة وكل مصادرها
         for (const e of document.querySelectorAll("[data-src],[data-lazy-src],[data-original],[data-srcset],[data-lazy-srcset],[data-bg],[data-background-image],[data-lazy-background]")) {
@@ -140,6 +177,20 @@ async function main() {
         return out; };
       cands.D = inl(B); cands.E = inl(cands.C); cands.G = inl(cands.F); delete cands.F;
     } catch (e) { console.log(`::notice::no snapshot ${e.message.split("\n")[0]}`); }
+    // ===== الضغط على كل زرار وتسجيل اللي بيحصل ثم التراجع =====
+    if (N) try {
+      await page.evaluate(LIB);
+      await page.route("**/*", r => { const q = r.request(); return q.isNavigationRequest() && q.frame() === page.mainFrame() && q.url().split("#")[0] !== page.url().split("#")[0] ? r.abort() : r.continue(); });
+      ctx.on("page", p => p.close().catch(() => {}));
+      await page.evaluate(() => scrollTo(0, 0)); await sleep(500);
+      const ign = await page.evaluate(() => window.__idle());
+      const t1 = Date.now(); let size = 0;
+      for (let i = 0; i < N && Date.now() - t1 < 100000 && size < 600000; i++) {
+        const muts = await page.evaluate(([i, ign]) => window.__probe(i, ign), [i, ign]).catch(() => null);
+        if (muts && muts.length && muts.length < 400) { REC[i] = muts; size += JSON.stringify(muts).length; await page.evaluate(m => window.__apply(m, false), muts).catch(() => {}); await sleep(250); }
+      }
+      console.log(`::notice::interactions ${Object.keys(REC).length}/${N}`);
+    } catch (e) { console.log(`::notice::probe failed ${String(e.message).split("\n")[0].slice(0, 120)}`); }
     const vpath = await page.video().path();
     await ctx.close();
     // تقييم كل مرشح: نرسمه تحت عنوان ثابت ونقارن اللقطات بالأصل
@@ -172,6 +223,10 @@ async function main() {
         const adj = score - ("DEG".includes(k) ? 0.002 : 0); if (!best || adj < best.adj) best = { k, score, adj, html };
       } catch (e) { console.log(`::notice::candidate ${k} failed ${e.message.split("\n")[0]}`); }
       await c2.close().catch(() => {});
+    }
+    if (best && best.k !== "A" && Object.keys(REC).length) {
+      const j = JSON.stringify(REC).replace(/</g, "\\u003c");
+      best.html = best.html.replace(/<\/body>/i, () => `<script type="application/json" id="__rec">${j}</script><script src="../replay.js"></scr` + `ipt><meta name="x-interact" content="${Object.keys(REC).length}:${N}"></body>`);
     }
     if (best) { await writeFile(`${DIR}/page.html`, best.html.replace(/<head[^>]*>/i, m => m + `<meta name="x-clone" content="${best.k}:${best.score.toFixed(3)}">`)); shotNames.push({ name: "page.html", mime: "text/html" }); }
     await browser.close();

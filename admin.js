@@ -14,7 +14,7 @@ $("#g").onclick=async()=>{P.style.display="block";if(pw)return home();let note="
  view('<input id="pw" type="password" placeholder="كلمة السر" autocomplete="current-password"><button id="in">دخول</button>');if(note)say(note);
  $("#in").onclick=async()=>{const r=await login($("#pw").value);if(r.ok)return home();say(r.error||"مفتاح جيت هب مالوش صلاحية كتابة على demos")}};
 const page=(title,body)=>`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head><body>${body}</body></html>\n`;
-const openPrivate=()=>{const go=()=>window.privateUI({view,say,call,API,pw,json,esc,home});if(window.privateUI)return go();const e=document.createElement("script");e.src="private.js?v=4";e.onload=go;e.onerror=()=>say("التحميل فشل");document.head.append(e)};
+const openPrivate=()=>{const go=()=>window.privateUI({view,say,call,API,pw,json,esc,home});if(window.privateUI)return go();const e=document.createElement("script");e.src="private.js?v=5";e.onload=go;e.onerror=()=>say("التحميل فشل");document.head.append(e)};
 function home(){
  view(`<button id="keys">🔑 مفاتيح الذكاء الاصطناعي</button><button id="pr">⭐ ديموهات خاصة</button><h3>اختار النشاط</h3>${T.map((t,i)=>`<button data-i="${i}">${esc(t.name)}</button>`).join("")}<hr><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><textarea id="tr" rows="4" placeholder="قواعد المساعد: العميل ده مين؟ يسأله عن إيه؟ وممنوع يقول إيه؟"></textarea><button id="ta">ضيف النوع</button><hr><button id="ar">🗄 الأرشيف</button>`);
  $("#ar").onclick=()=>archive();
