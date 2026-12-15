@@ -1,1 +1,159 @@
-/* probe */
+/* مساعد المطاعم — طبقة زيادة على المساعد المشترك، من غير أي تعديل في core/.
+   بتتحمّل بس من الديموهات اللي فيها <script src="../shared/site.js"></script>.
+   ١) تنسيق الرد: اسم الصنف بارز والسعر شيب صغير بلون المطعم.
+   ٢) اقتراح من كروت الصور في الرئيسية، والدوسة على الصنف توديه لكارته وتنوّره.
+   قاعدة الصور: الكارت لازم يقول هو أنهي صنف: data-n (رقم الصنف في المنيو = نفس رقم زرار +)
+   و data-v="1" لما الصورة تكون متأكد إنها الصنف ده. الكارت اللي اسمه تخمين بيتساب في الصفحة،
+   بس المساعد ما بيربطش اقتراحه بيه ولا بيقول دي صورته. */
+(function () {
+  var css = document.createElement("style");
+  css.textContent = [
+    ".bub .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed #0002}",
+    ".bub .row bdi{flex:1 1 auto;min-width:0;font-weight:800;font-size:1.04em;line-height:1.4;overflow-wrap:anywhere}",
+    ".bub .row b{flex:0 0 auto;font-weight:800;font-size:.92em;color:var(--p);background:#f3f3f3;background:color-mix(in srgb,var(--p) 12%,#fff);border:1.5px solid #ddd;border-color:color-mix(in srgb,var(--p) 32%,#fff);border-radius:999px;padding:2px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}",
+    ".bub .row.tap{cursor:pointer}",
+    ".bub .row.tap:active{background:color-mix(in srgb,var(--p) 10%,transparent);border-radius:8px}",
+    ".bub .row .eye{flex:0 0 auto;font-size:.8em;opacity:.55;font-style:normal}",
+    ".bub .hint{font-size:.78em;opacity:.6;margin-top:8px}",
+    "html body .pg .ac .cat .hl{outline:4px solid var(--p);outline-offset:3px;animation:hlz 1.5s ease 2}",
+    "@keyframes hlz{0%,100%{outline-color:var(--p)}50%{outline-color:#0000}}"
+  ].join("\n");
+  document.head.append(css);
+
+  var norm = function (s) { return String(s || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[؟?.,،!]/g, " ").toLowerCase(); };
+  var key = function (s) { return norm(s).replace(/[^a-z0-9\u0621-\u064a]+/g, ""); };
+  var items = [], ready = fetch("data.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (D) {
+    if (D && D.sections) D.sections.forEach(function (s) { (s.items || []).forEach(function (i) { items.push(i); }); });
+  }).catch(function () { });
+
+  // كروت الصور من الصفحة نفسها
+  function cards() {
+    var out = [], box = document.querySelector(".pg .ac .cat");
+    if (!box) return out;
+    [].forEach.call(box.querySelectorAll(".cd,.ct"), function (el) {
+      var kids = [].filter.call(el.children, function (c) { return c.tagName !== "IMG"; }), nm = "", pr = "";
+      kids.forEach(function (c) {
+        var t = (c.textContent || "").trim(); if (!t) return;
+        if (!nm && !/^[0-9\u0660-\u0669]/.test(t)) { nm = t; return; }
+        if (!pr && /^[0-9\u0660-\u0669][0-9\u0660-\u0669.,]*\s*(ج|جنيه|EGP|LE)?$/i.test(t)) pr = t;
+      });
+      var dn = el.dataset.n, it = (dn !== undefined && dn !== "" && items[+dn]) ? items[+dn] : null;
+      if (!it && nm) for (var i = 0; i < items.length; i++) if (key(items[i].name) === key(nm)) { it = items[i]; break; }
+      if (!it) return;
+      out.push({ id: String(items.indexOf(it)), name: it.name, price: it.price, v: el.dataset.v === "1", el: el });
+    });
+    return out;
+  }
+  function cardOf(name) {
+    var k = key(name); if (!k) return null;
+    var L = cards().filter(function (c) { return c.v; });
+    for (var i = 0; i < L.length; i++) if (key(L[i].name) === k) return L[i];
+    for (var j = 0; j < L.length; j++) { var ck = key(L[j].name); if (ck.length > 4 && (k.indexOf(ck) === 0 || ck.indexOf(k) === 0)) return L[j]; }
+    return null;
+  }
+  function showCard(id) {
+    var c = null, L = cards();
+    for (var i = 0; i < L.length; i++) if (L[i].v && L[i].id === String(id)) { c = L[i]; break; }
+    if (!c) return false;
+    var el = c.el;
+    var run = function (t) {
+      var box = el.closest(".pg");
+      if (box && !box.classList.contains("on") && t < 25) return setTimeout(function () { run(t + 1); }, 80);
+      try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { el.scrollIntoView(); }
+      el.classList.add("hl");
+      setTimeout(function () { el.classList.remove("hl"); }, 3000);
+    };
+    if (location.hash) location.hash = "";
+    setTimeout(function () { run(0); }, 120);
+    return true;
+  }
+
+  // اقتراح من الكروت المتأكد منها + منيو data.json
+  var KEYS = [
+    [/فراخ|فرخه|دجاج|تشيكن|chicken|zinger|ستربس|strips|بانيه|pane|breast|صدور|شاورما|شاورمة/, /فراخ|فرخه|دجاج|تشيكن|chicken|zinger|ستربس|strips|بانيه|pane|breast|صدور|شاورما|شاورمة/],
+    [/لحم|لحمه|برجر|ستيك|كفته|سجق|beef|steak|burger|kofta|hawawshi|حواوشي/, /لحم|لحمه|برجر|ستيك|كفته|سجق|beef|steak|burger|kofta|hawawshi|حواوشي/],
+    [/بيتزا|pizza/, /بيتزا|pizza/],
+    [/كريب|crepe/, /كريب|crepe/],
+    [/حلو|حلويات|كيك|شوكولات|كريم|نوتيلا|cake|chocolate|dessert/, /حلو|حلويات|كيك|شوكولات|كريم|نوتيلا|cake|chocolate|dessert/],
+    [/مشروب|مشروبات|بيبسي|كولا|عصير|pepsi|cola|drink/, /مشروب|مشروبات|بيبسي|كولا|عصير|pepsi|cola|drink/],
+    [/سمك|جمبري|سي ?فود|fish|shrimp|tuna|تونه/, /سمك|جمبري|سي ?فود|fish|shrimp|tuna|تونه/]
+  ];
+  var WHAT = ["بالفراخ", "باللحمة", "بيتزا", "كريب", "حلو", "مشروبات", "سمك"];
+  function suggest(q) {
+    var t = norm(q);
+    if (/بكام|كام|سعر|اسعار|price/.test(t)) return "";
+    var hit = null, ki = -1;
+    for (var i = 0; i < KEYS.length; i++) if (KEYS[i][0].test(t)) { hit = KEYS[i]; ki = i; break; }
+    var ask = /عندكم|عندك|منيو|اكل ايه|عايز اكل|عاوز اكل|جعان|محتار|رشح|ترشح|اقترح|اختار|انصح|احسن|افضل|الاكثر|بتاعكم|اللي عندكم|فيه ايه|في ايه|نفسي في|عايز حاجه|عاوز حاجه|حاجه حلوه|حاجة حلوة|حاجه خفيفه/.test(t);
+    if (!ask && !hit) return "";
+    var ok = cards().filter(function (c) { return c.v; });
+    var menu = items.map(function (it, n) { return { id: String(n), name: it.name, price: it.price, v: false }; });
+    if (!ok.length && !menu.length) return "";
+    var L = hit ? ok.filter(function (c) { return hit[1].test(norm(c.name)); }) : ok.slice();
+    var more = menu.filter(function (m) {
+      if (hit && !hit[1].test(norm(m.name))) return false;
+      return !L.some(function (c) { return c.id === m.id; });
+    });
+    L = L.concat(hit ? more : more.slice(0, Math.max(0, 4 - L.length)));
+    if (!L.length) return "";
+    if (/رخيص|ارخص|على قد|ميزانيه|مبلغ/.test(t)) L = L.slice().sort(function (a, b) { return a.price - b.price; });
+    return "أكيد! دي أحلى حاجة" + (hit ? WHAT[ki] : "") + " عندنا:\n" + L.slice(0, 4).map(function (c) { return c.name + ": " + c.price + " ج"; }).join("\n");
+  }
+
+  // نلفّ askBot من غير ما نلمس core/
+  var orig = window.askBot || null;
+  Object.defineProperty(window, "askBot", {
+    configurable: true,
+    get: function () {
+      return async function (h, q) {
+        for (var i = 0; i < 100 && !orig; i++) await new Promise(function (r) { setTimeout(r, 50); });
+        try { await ready; } catch (e) { }
+        var s = suggest(q);
+        if (s) return s;
+        return orig ? await orig(h, q) : "";
+      };
+    },
+    set: function (v) { orig = v; }
+  });
+
+  // الدوسة على صنف في الرد توديه لكارته
+  document.addEventListener("click", function (e) {
+    var r = e.target.closest && e.target.closest(".bub .row");
+    if (!r || !r.dataset.n) return;
+    showCard(r.dataset.n);
+  }, true);
+
+  // تزيين الردود: السطر اللي ليه صورة متأكد منها يبقى قابل للدوس، وتحته سطر تنبيه
+  function decorate(bub) {
+    if (!bub || !bub.classList || !bub.classList.contains("bub")) return;
+    var rows = bub.querySelectorAll(".row"), linked = 0;
+    [].forEach.call(rows, function (r) {
+      if (r.dataset.n) { linked++; return; }
+      var nm = r.querySelector("bdi"); if (!nm) return;
+      var c = cardOf(nm.textContent);
+      if (!c) return;
+      r.classList.add("tap"); r.dataset.n = c.id; r.title = "شوف صورة الصنف";
+      if (!r.querySelector(".eye")) { var i = document.createElement("i"); i.className = "eye"; i.textContent = "👁"; r.append(i); }
+      linked++;
+    });
+    if (linked && !bub.querySelector(".hint")) {
+      var h = document.createElement("div"); h.className = "hint"; h.textContent = "دوس على أي صنف تشوف صورته في المنيو"; bub.append(h);
+    }
+  }
+  function watch() {
+    var chat = document.querySelector(".pg .chat");
+    if (!chat) return setTimeout(watch, 200);
+    [].forEach.call(chat.querySelectorAll(".bub"), decorate);
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        [].forEach.call(m.addedNodes, function (n) {
+          if (n.nodeType !== 1) return;
+          var b = n.classList && n.classList.contains("bub") ? n : (n.closest ? n.closest(".bub") : null);
+          if (b) decorate(b);
+          else [].forEach.call(n.querySelectorAll ? n.querySelectorAll(".bub") : [], decorate);
+        });
+      });
+    }).observe(chat, { childList: true, subtree: true });
+  }
+  watch();
+})();

@@ -20,15 +20,15 @@ html body .pg .ac .cat .cd span{display:block;padding:3px 9px 10px;font-size:1re
 <script>
 (function(){
   var CAT=[
-    ["img-c-pizza-supreme.webp","Supreme Chicken Pizza"],
-    ["img-c-mega-mix.webp","Mega Mix Grill Meal"],
-    ["img-c-pizza-mexicano.webp","Mexicano Chicken Pizza"],
-    ["img-c-burger.webp","Steak Burger Deluxe"],
-    ["img-c-pizza-bbq.webp","BBQ Chicken Ranch Pizza"],
-    ["img-c-mini-mix.webp","Trio Mini Mix Grill Meal"],
-    ["img-c-strips.webp","Trip Strips Meal"],
-    ["img-c-crunchy-crepe.webp","Crunchy Crepe"],
-    ["img-c-grilled-breasts.webp","Trio Grilled Breasts Meal"]
+    ["img-c-pizza-supreme.webp","Supreme Chicken Pizza",0],
+    ["img-c-mega-mix.webp","Mega Mix Grill Meal",1],
+    ["img-c-pizza-mexicano.webp","Mexicano Chicken Pizza",0],
+    ["img-c-burger.webp","Steak Burger Deluxe",0],
+    ["img-c-pizza-bbq.webp","BBQ Chicken Ranch Pizza",0],
+    ["img-c-mini-mix.webp","Trio Mini Mix Grill Meal",1],
+    ["img-c-strips.webp","Trip Strips Meal",1],
+    ["img-c-crunchy-crepe.webp","Crunchy Crepe",0],
+    ["img-c-grilled-breasts.webp","Trio Grilled Breasts Meal",1]
   ];
   function build(){
     var main=document.querySelector("main"),ac=document.querySelector(".pg .ac");
@@ -42,6 +42,7 @@ html body .pg .ac .cat .cd span{display:block;padding:3px 9px 10px;font-size:1re
       for(i=0;i<sp.length;i++){t=(sp[i].textContent||"").trim();if(/^\d+\s*ج$/.test(t)){price=t;break}}
       if(!price)return;
       var a=document.createElement("a");a.className="cd";a.href="#menu";
+      a.dataset.n=its.indexOf(hit);a.dataset.name=c[1];a.dataset.v=c[2]?"1":"0";
       var im=document.createElement("img");im.src=c[0];im.alt=c[1];im.loading="lazy";im.decoding="async";
       var nm=document.createElement("b");nm.textContent=c[1];
       var pr=document.createElement("span");pr.textContent=price;
@@ -59,4 +60,5 @@ html body .pg .ac .cat .cd span{display:block;padding:3px 9px 10px;font-size:1re
   (function tick(){ if(build()||n++>200)return; setTimeout(tick,120) })();
 })();
 </script>
+<script src="../shared/site.js"></script>
 </body></html>
