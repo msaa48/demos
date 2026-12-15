@@ -16,6 +16,17 @@ html body .pg .ac .cat .cd{display:block;min-width:0;background:#fff;border:1px 
 html body .pg .ac .cat .cd img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:#f2f2f2}
 html body .pg .ac .cat .cd b{display:block;padding:8px 9px 0;font-size:.9rem;line-height:1.45;font-weight:700;overflow-wrap:anywhere}
 html body .pg .ac .cat .cd span{display:block;padding:3px 9px 10px;font-size:1rem;font-weight:800;color:var(--p);white-space:nowrap}
+
+/* موبايل: صف الصنف — الاسم يمين والسعر شمال والكمية تحت السعر */
+@media (max-width:640px){
+html body main .it{display:grid!important;grid-template-columns:1fr auto!important;align-items:center!important;gap:2px 10px!important;padding:12px!important;text-align:start!important}
+html body main .it>b{grid-column:1!important;grid-row:1!important;font-size:1.02rem!important;line-height:1.45!important;min-width:0}
+html body main .it>span:nth-of-type(1){grid-column:2!important;grid-row:1!important;justify-self:end!important;white-space:nowrap!important;font-weight:800!important;color:var(--p)!important}
+html body main .it>small{grid-column:1/-1!important;grid-row:2!important;font-size:.82rem!important;line-height:1.55!important;opacity:.72!important;margin:2px 0 0!important}
+html body main .it>span:nth-of-type(2){grid-column:2!important;grid-row:3!important;justify-self:end!important;display:inline-flex!important;align-items:center!important;gap:10px!important;margin-top:8px!important;white-space:nowrap!important}
+html body main .it>span:nth-of-type(2) button{min-width:36px!important;min-height:36px!important;padding:0 10px!important;font-size:1.05rem!important;line-height:1!important;border-radius:10px!important}
+html body main .it>span:nth-of-type(2)>span{min-width:16px;text-align:center;font-weight:800}
+}
 </style></head><body><script src="../core/app.js"></script>
 <script>
 (function(){
