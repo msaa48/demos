@@ -19,6 +19,14 @@
     ".bub .icard img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#f2f2f2;border:0;border-radius:0}",
     ".bub .icard b{display:block;padding:6px 7px 0;font-size:.78em;line-height:1.35;font-weight:700;overflow-wrap:anywhere;color:#222}",
     ".bub .icard span{display:block;padding:3px 7px 9px;font-size:.85em;font-weight:800;color:var(--p);white-space:nowrap}",
+    ".bub .icard .desc{display:block;padding:0 7px 8px;font-size:.7em;line-height:1.4;opacity:.7;font-style:normal;color:#222}",
+    ".bub .icard .ict{display:flex;flex-direction:column;min-width:0}",
+    ".bub .icards.one{grid-template-columns:1fr}",
+    ".bub .icards.one .icard{flex-direction:row;align-items:center;text-align:start;gap:10px;padding:8px}",
+    ".bub .icards.one .icard img{width:84px;flex:0 0 84px;aspect-ratio:1/1;border-radius:12px}",
+    ".bub .icards.one .icard b{padding:0;font-size:.9em}",
+    ".bub .icards.one .icard span{padding:2px 0 0;font-size:.95em;text-align:start}",
+    ".bub .icards.one .icard .desc{padding:4px 0 0;font-size:.72em;text-align:start}",
     ".bub .hint{font-size:.78em;opacity:.6;margin-top:8px}",
     "html body .pg .ac .cat .hl{outline:4px solid var(--p);outline-offset:3px;animation:hlz 1.5s ease 2}",
     "@keyframes hlz{0%,100%{outline-color:var(--p)}50%{outline-color:#0000}}"
@@ -144,8 +152,20 @@
       card.type = "button"; card.className = "icard"; card.dataset.n = c.id;
       card.setAttribute("aria-label", c.name + " — " + c.price + " ج، شوفه في المنيو");
       if (src) { var im = document.createElement("img"); im.src = src; im.alt = c.name; im.loading = "lazy"; im.decoding = "async"; card.append(im); }
-      var b = document.createElement("b"); b.textContent = c.name; card.append(b);
-      var sp = document.createElement("span"); sp.textContent = c.price + " ج"; card.append(sp);
+      var tx = document.createElement("div"); tx.className = "ict";
+      var b = document.createElement("b"); b.textContent = c.name; tx.append(b);
+      var sp = document.createElement("span"); sp.textContent = c.price + " ج"; tx.append(sp);
+      card.append(tx);
+      // سطر الوصف اللي بعد الصنف (زي «– فراخ مشوية مع بطاطس») بيتحط جوه الكارت
+      var nxt = r.nextElementSibling;
+      if (nxt && !nxt.classList.contains("row") && !nxt.classList.contains("icards") && !nxt.children.length) {
+        var d = (nxt.textContent || "").trim();
+        if (/^[–—\-]/.test(d)) {
+          var de = document.createElement("i"); de.className = "desc";
+          de.textContent = d.replace(/^[–—\-]\s*/, "");
+          tx.append(de); nxt.remove();
+        }
+      }
       var grid = r.previousElementSibling;
       if (!grid || !grid.classList || !grid.classList.contains("icards")) {
         grid = document.createElement("div"); grid.className = "icards";
@@ -153,6 +173,7 @@
       }
       grid.append(card); r.remove(); linked++;
     });
+    [].forEach.call(bub.querySelectorAll(".icards"), function (g) { g.classList.toggle("one", g.children.length === 1); });
     if (linked && !bub.querySelector(".hint")) {
       var h = document.createElement("div"); h.className = "hint"; h.textContent = "دوس على صورة الصنف تشوفه في المنيو"; bub.append(h);
     }
