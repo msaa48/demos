@@ -97,7 +97,7 @@
     L = L.concat(hit ? more : more.slice(0, Math.max(0, 4 - L.length)));
     if (!L.length) return "";
     if (/رخيص|ارخص|على قد|ميزانيه|مبلغ/.test(t)) L = L.slice().sort(function (a, b) { return a.price - b.price; });
-    return "أكيد! دي أحلى حاجة" + (hit ? WHAT[ki] : "") + " عندنا:\n" + L.slice(0, 4).map(function (c) { return c.name + ": " + c.price + " ج"; }).join("\n");
+    return "أكيد! دي أحلى حاجة" + (hit ? " " + WHAT[ki] : "") + " عندنا:\n" + L.slice(0, 4).map(function (c) { return c.name + ": " + c.price + " ج"; }).join("\n");
   }
 
   // نلفّ askBot من غير ما نلمس core/
