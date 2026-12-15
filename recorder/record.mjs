@@ -75,6 +75,7 @@ async function main() {
     else if (status >= 400) blocked = ["error", `الموقع رجّع خطأ HTTP ${status}`];
     else if (info.len < 120 && info.imgs < 2) blocked = ["empty", "الصفحة طلعت فاضية (غالبًا الموقع بيمنع الأدوات الآلية)"];
 
+    console.log(`::notice::page status=${status} len=${info.len} imgs=${info.imgs} blocked=${blocked ? blocked[0] : "no"}`);
     if (blocked) { await snap(1); await ctx.close(); await browser.close(); return finish({ status: "blocked", reason: blocked[0], detail: blocked[1] }, shotNames); }
 
     // نزول بالراحة: ٤ نقاط، وقفة ثانية ونص عند كل نقطة ولقطة
@@ -93,6 +94,7 @@ async function main() {
     await sleep(800);
     // ===== نسخ الصفحة بكل الطرق ثم اختيار الأقرب للأصل =====
     // الأصل (اللي اتسجّل) = s1..sN.jpg. المرشحين: A الـHTML الخام بسكربتاته، B اللقطة المرسومة، C اللقطة + إظهار عناصر الأنيميشن.
+    console.log(`::notice::scrolled stops=${stops.length}`);
     const cands = {};
     try {
       cands.A = (await resp.text()).replace(/<base\b[^>]*>/gi, "");
@@ -163,4 +165,4 @@ async function main() {
     return finish({ status: reason === "error" ? "failed" : "blocked", reason, detail: String(e.message || e).split("\n")[0].slice(0, 200) }, shotNames);
   }
 }
-main().catch(async e => { console.error(e); await finish({ status: "failed", reason: "error", detail: String(e.message || e).slice(0, 200) }).catch(() => {}); process.exit(0); });
+main().catch(async e => { console.log(`::notice::main failed ${String(e.message || e).split("\n")[0].slice(0, 180)}`); console.error(e); await finish({ status: "failed", reason: "error", detail: String(e.message || e).slice(0, 200) }).catch(() => {}); process.exit(0); });
