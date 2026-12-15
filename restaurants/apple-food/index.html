@@ -7,4 +7,56 @@ html body .pg .ph>img.lg{width:84px!important;height:84px!important;margin:-42px
 html body .pg .ph h1{color:var(--p)!important;text-shadow:none!important;font-size:1.95rem!important;margin:8px 0 0!important;padding:0 16px!important}
 html body .pg .ph p{color:var(--fg)!important;text-shadow:none!important;padding:0 16px!important;opacity:.8}
 @media (min-width:700px){html body .pg .ph>img.cv{height:58vh!important;width:auto!important;max-width:100%!important;margin:0 auto!important}}
-</style></head><body><script src="../core/app.js"></script></body></html>
+
+/* كتالوج صور الأصناف تحت الأزرار: شبكة عمودين */
+html body .pg .ac .cat{display:grid;gap:10px;margin:10px 0 0}
+html body .pg .ac .cat h3{margin:4px 0 0;text-align:center;font-size:1.05rem;font-weight:800;color:var(--p)}
+html body .pg .ac .cat .cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body .pg .ac .cat .cd{display:block;min-width:0;background:#fff;border:1px solid #0001;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 4px 14px #0001;text-align:center}
+html body .pg .ac .cat .cd img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:#f2f2f2}
+html body .pg .ac .cat .cd b{display:block;padding:8px 9px 0;font-size:.9rem;line-height:1.45;font-weight:700;overflow-wrap:anywhere}
+html body .pg .ac .cat .cd span{display:block;padding:3px 9px 10px;font-size:1rem;font-weight:800;color:var(--p);white-space:nowrap}
+</style></head><body><script src="../core/app.js"></script>
+<script>
+(function(){
+  var CAT=[
+    ["img-c-pizza-supreme.webp","Supreme Chicken Pizza"],
+    ["img-c-mega-mix.webp","Mega Mix Grill Meal"],
+    ["img-c-pizza-mexicano.webp","Mexicano Chicken Pizza"],
+    ["img-c-burger.webp","Steak Burger Deluxe"],
+    ["img-c-pizza-bbq.webp","BBQ Chicken Ranch Pizza"],
+    ["img-c-mini-mix.webp","Trio Mini Mix Grill Meal"],
+    ["img-c-strips.webp","Trip Strips Meal"],
+    ["img-c-crunchy-crepe.webp","Crunchy Crepe"],
+    ["img-c-grilled-breasts.webp","Trio Grilled Breasts Meal"]
+  ];
+  function build(){
+    var main=document.querySelector("main"),ac=document.querySelector(".pg .ac");
+    if(!main||!ac||ac.querySelector(".cat"))return false;
+    var its=[].slice.call(main.querySelectorAll(".it")),cards=[];
+    CAT.forEach(function(c){
+      var hit=null,i,b;
+      for(i=0;i<its.length;i++){b=its[i].querySelector("b");if(b&&b.textContent.trim()===c[1]){hit=its[i];break}}
+      if(!hit)return;
+      var price="",sp=hit.querySelectorAll("span"),t;
+      for(i=0;i<sp.length;i++){t=(sp[i].textContent||"").trim();if(/^\d+\s*ج$/.test(t)){price=t;break}}
+      if(!price)return;
+      var a=document.createElement("a");a.className="cd";a.href="#menu";
+      var im=document.createElement("img");im.src=c[0];im.alt=c[1];im.loading="lazy";im.decoding="async";
+      var nm=document.createElement("b");nm.textContent=c[1];
+      var pr=document.createElement("span");pr.textContent=price;
+      a.appendChild(im);a.appendChild(nm);a.appendChild(pr);cards.push(a);
+    });
+    if(cards.length<4)return false;
+    var box=document.createElement("div");box.className="cat";
+    var h=document.createElement("h3");h.textContent="صور من المنيو";
+    var g=document.createElement("div");g.className="cg";
+    cards.forEach(function(c){g.appendChild(c)});
+    box.appendChild(h);box.appendChild(g);ac.appendChild(box);
+    return true;
+  }
+  var n=0;
+  (function tick(){ if(build()||n++>200)return; setTimeout(tick,120) })();
+})();
+</script>
+</body></html>
