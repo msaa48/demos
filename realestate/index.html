@@ -45,5 +45,99 @@
   }).catch(function () { /* فشل الطلب: اللستة القديمة الأربعة فضلت زي ما هي */ });
 })();
 </script>
-<script src="https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/rest-hide?js=1"></script>
+
+<script>
+(function () {
+  var API = "https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/rest-hide";
+  var m = location.pathname.match(/^\/demos\/([a-z0-9-]+)\/?$/);
+  if (!m) return;
+  var type = m[1];
+  var box = document.getElementById("L");
+  if (!box) return;
+  var hidden = [], showAll = false, ready = false, v2 = false, items = null;
+
+  document.head.insertAdjacentHTML("beforeend",
+    "<style>body{background:#0f1a2b;color:#fff}" +
+    "#B{display:none;width:100%;box-sizing:border-box;margin:0 0 6px;padding:12px 16px;border:0;border-radius:12px;background:#2a3d59;color:#fff;font:inherit;font-size:16px;cursor:pointer}" +
+    "#L .r{display:flex;align-items:center;margin:10px 0;border-radius:12px;background:#1c2b44}" +
+    "#L .r a{flex:1;margin:0;background:none;padding:16px;color:#fff;text-decoration:none;font-size:18px;display:block}" +
+    "#L .r.off a{opacity:.45;text-decoration:line-through}" +
+    "#L .r button{background:#31465f;color:#fff;border:0;border-radius:8px;padding:10px 12px;margin-inline-end:10px;font:inherit;font-size:15px;cursor:pointer}" +
+    "#L .r.off button{background:#2a6df4}</style>");
+
+  var top = document.createElement("button");
+  top.id = "B";
+  box.parentNode.insertBefore(top, box);
+
+  function collect() {
+    return [].slice.call(box.querySelectorAll("a")).map(function (a) {
+      return { slug: String(a.getAttribute("href") || "").replace(/^\.\//, "").replace(/\/$/, ""), name: a.textContent };
+    }).filter(function (c) { return /^[a-z0-9][a-z0-9-]*$/.test(c.slug); });
+  }
+  function isOff(s) { return hidden.indexOf(type + "/" + s) > -1; }
+
+  function draw() {
+    if (!items) items = collect();
+    box.textContent = "";
+    items.forEach(function (c) {
+      var off = isOff(c.slug);
+      if (off && !showAll) return;
+      var row = document.createElement("div");
+      row.className = "r" + (off ? " off" : "");
+      var a = document.createElement("a");
+      a.href = c.slug + "/"; a.textContent = c.name;
+      row.appendChild(a);
+      if (ready) {
+        var b = document.createElement("button");
+        b.textContent = off ? "إظهار" : "إخفاء";
+        b.onclick = function () { set(c.slug, !off); };
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    });
+    top.style.display = ready ? "block" : "none";
+    top.textContent = showAll ? "إخفاء المخفي" : "عرض المخفي" + (hidden.length ? " (" + hidden.length + ")" : "");
+  }
+
+  function set(slug, hide) {
+    var before = hidden.slice(), id = type + "/" + slug;
+    hidden = hidden.filter(function (s) { return s !== id; });
+    if (hide) hidden.push(id);
+    draw();
+    var body = v2 ? { action: "set", id: id, hidden: hide } : { action: "set", slug: slug, hidden: hide };
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.error) || "ماحصلش حفظ");
+        if (Array.isArray(j.hidden)) hidden = j.hidden.map(function (s) { return s.indexOf("/") > 0 ? s : type + "/" + s; });
+        draw();
+      })
+      .catch(function (e) { hidden = before; draw(); alert("ماحصلش حفظ: " + (e.message || e)); });
+  }
+
+  top.onclick = function () { showAll = !showAll; draw(); };
+  window.DEMO_HIDE = { refresh: function () { items = null; draw(); } };
+
+  var post = function (b) {
+    return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })
+      .then(function (r) { return r.json(); }).catch(function () { return null; });
+  };
+
+  post({ action: "ping" }).then(function (p) {
+    v2 = !!(p && p.ok && p.v >= 2);
+    ready = v2 || type === "restaurants";
+    if (v2) return post({ action: "list" });
+    if (type !== "restaurants") return null;
+    return fetch("hidden.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+      .then(function (a) { return Array.isArray(a) ? { ok: true, hidden: a } : null; });
+  }).then(function (j) {
+    if (j && j.ok && Array.isArray(j.hidden)) {
+      hidden = j.hidden.map(function (s) { return String(s).indexOf("/") > 0 ? s : type + "/" + s; });
+    }
+    draw();
+  });
+})();
+
+</script>
 </body></html>
