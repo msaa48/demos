@@ -248,6 +248,43 @@
       var full = a + " " + b2;
       for (var i = 0; i < items.length; i++) if (key(items[i].name) === key(full)) { nm.textContent = items[i].name; pv.remove(); break; }
     });
+    // لو الذكاء كتب الأصناف والأسعار جوه جملة، نفصلهم سطور لوحدهم — نفس كلامه بالحرف، مفيش زيادة
+    var ITEMS = items.map(function (it, i) { return { i: i, n: norm(it.name), p: String(it.price) }; })
+      .filter(function (x) { return x.n.length >= 3; })
+      .sort(function (a, b) { return b.n.length - a.n.length; });
+    function pairsOf(text) {
+      var t = norm(text), used = [], out = [];
+      ITEMS.forEach(function (x) {
+        var from = 0, at;
+        while ((at = t.indexOf(x.n, from)) >= 0) {
+          from = at + 1;
+          var end = at + x.n.length, clash = false;
+          for (var u = 0; u < used.length; u++) if (at < used[u][1] && end > used[u][0]) { clash = true; break; }
+          if (clash) continue;
+          var m = t.slice(end, end + 16).match(/^[^0-9]{0,6}?([0-9][0-9.,]*)/);
+          if (!m || m[1].replace(/[.,]/g, "") !== x.p.replace(/[.,]/g, "")) continue;
+          used.push([at, end + m[0].length]);
+          out.push({ at: at, end: end + m[0].length, name: items[x.i].name, price: items[x.i].price });
+          from = end + m[0].length;
+        }
+      });
+      return out.sort(function (a, b) { return a.at - b.at; });
+    }
+    [].forEach.call([].slice.call(bub.children), function (el) {
+      if (el.nodeType !== 1 || el.children.length || el.classList.contains("row") || el.classList.contains("icards") || el.classList.contains("hint")) return;
+      var t = (el.textContent || "").trim();
+      if (!t || /^[\u2022\-\s]*(.+?)\s*[:\uFF1A\-\u2013\u2014]\s*[0-9\u0660-\u0669]/.test(t)) return;
+      var hits = pairsOf(t);
+      if (!hits.length) return;
+      var nodes = [];
+      var lead = t.slice(0, hits[0].at).replace(/[\s:،.\-–]+$/, "").trim();
+      var tail = t.slice(hits[hits.length - 1].end).replace(/^\s*(?:ج\.?م?|جنيه|EGP)\b\s*/i, "").replace(/^[\s:،.\-–]+/, "").trim();
+      if (lead) { var dl = document.createElement("div"); dl.textContent = /[.!؟?:]$/.test(lead) ? lead : lead + ":"; nodes.push(dl); }
+      hits.forEach(function (h) { var di = document.createElement("div"); di.textContent = h.name + ": " + h.price + " ج"; nodes.push(di); });
+      if (tail) { var dt = document.createElement("div"); dt.textContent = tail; nodes.push(dt); }
+      nodes.forEach(function (n) { el.parentNode.insertBefore(n, el); });
+      el.remove();
+    });
     var rows = bub.querySelectorAll(".row"), linked = 0, imgLinked = 0;
 
     // سطور رد عربي «اسم الصنف: 220 ج» → كروت صور (الأسماء اللاتينية بتيجي صفوف من core)
