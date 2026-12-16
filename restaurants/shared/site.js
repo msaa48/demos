@@ -278,7 +278,7 @@
       if (!hits.length) return;
       var nodes = [];
       var lead = t.slice(0, hits[0].at).replace(/[\s:،.\-–]+$/, "").trim();
-      var tail = t.slice(hits[hits.length - 1].end).replace(/^\s*(?:ج\.?م?|جنيه|EGP)\b\s*/i, "").replace(/^[\s:،.\-–]+/, "").trim();
+      var tail = t.slice(hits[hits.length - 1].end).replace(/^\s*(?:ج\.?\s*م?|جنيه|EGP)(?![\u0621-\u064A])\s*/i, "").replace(/^[\s:،.\-–]+/, "").trim();
       if (lead) { var dl = document.createElement("div"); dl.textContent = /[.!؟?:]$/.test(lead) ? lead : lead + ":"; nodes.push(dl); }
       hits.forEach(function (h) { var di = document.createElement("div"); di.textContent = h.name + ": " + h.price + " ج"; nodes.push(di); });
       if (tail) { var dt = document.createElement("div"); dt.textContent = tail; nodes.push(dt); }
