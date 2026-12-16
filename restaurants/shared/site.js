@@ -1,7 +1,9 @@
-/* مساعد المطاعم — طبقة زيادة على المساعد المشترك، من غير أي تعديل في core/.
+/* مساعد المطاعم — البحث في المنيو + الرد من الـAPI.
    بتتحمّل بس من الديموهات اللي فيها <script src="../shared/site.js"></script>.
-   ١) تنسيق الرد: اسم الصنف بارز والسعر شيب صغير بلون المطعم.
-   ٢) اقتراح من كروت الصور في الرئيسية، والدوسة على الصنف توديه لكارته وتنوّره.
+   ١) قبل الرد: بحث داخلي في data.json بيرجّع نتيجة جاهزة (lookup) بتتبعت مع الطلب لـsales-chat،
+      والـAPI هو اللي بيصيغ الرد بقواعد types.json. مفيش أي رد جاهز أو قالب إجابة هنا.
+   ٢) تنسيق الرد: اسم الصنف بارز والسعر شيب صغير بلون المطعم.
+   ٣) اقتراح من كروت الصور في الرئيسية، والدوسة على الصنف توديه لكارته وتنوّره.
    قاعدة الصور: الكارت لازم يقول هو أنهي صنف: data-n (رقم الصنف في المنيو = نفس رقم زرار +)
    و data-v="1" لما الصورة تكون متأكد إنها الصنف ده. الكارت اللي اسمه تخمين بيتساب في الصفحة،
    بس المساعد ما بيربطش اقتراحه بيه ولا بيقول دي صورته. */
@@ -35,7 +37,8 @@
 
   var norm = function (s) { return String(s || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[؟?.,،!]/g, " ").toLowerCase(); };
   var key = function (s) { return norm(s).replace(/[^a-z0-9\u0621-\u064a]+/g, ""); };
-  var items = [], secs = [], ready = fetch("data.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (D) {
+  var items = [], secs = [], DATA = null, ready = fetch("data.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (D) {
+    DATA = D;
     if (D && D.sections) D.sections.forEach(function (s) { (s.items || []).forEach(function (i) { items.push(i); secs.push(s.name || ""); }); });
   }).catch(function () { });
 
@@ -81,108 +84,134 @@
     return true;
   }
 
-  // اقتراح من الكروت المتأكد منها + منيو data.json
-  var KEYS = [
-    [/فراخ|فرخه|دجاج|تشيكن|chicken|zinger|ستربس|strips|بانيه|pane|breast|صدور|شاورما|شاورمة/, /فراخ|فرخه|دجاج|تشيكن|chicken|zinger|ستربس|strips|بانيه|pane|breast|صدور|شاورما|شاورمة/],
-    [/لحم|لحمه|برجر|ستيك|كفته|سجق|beef|steak|burger|kofta|hawawshi|حواوشي/, /لحم|لحمه|برجر|ستيك|كفته|سجق|beef|steak|burger|kofta|hawawshi|حواوشي/],
-    [/بيتزا|pizza/, /بيتزا|pizza/],
-    [/كريب|crepe/, /كريب|crepe/],
-    [/حلو|حلويات|كيك|شوكولات|كريم|نوتيلا|cake|chocolate|dessert/, /حلو|حلويات|كيك|شوكولات|كريم|نوتيلا|cake|chocolate|dessert/],
-    [/مشروب|مشروبات|بيبسي|كولا|عصير|pepsi|cola|drink/, /مشروب|مشروبات|بيبسي|كولا|عصير|pepsi|cola|drink/],
-    [/سمك|جمبري|سي ?فود|fish|shrimp|tuna|تونه/, /سمك|جمبري|سي ?فود|fish|shrimp|tuna|تونه/]
+  // ===== ١) بحث داخلي في المنيو =====
+  const STOP=new Set("فيه في عندكم عندك عندكو معاكم موجود موجوده بتعملوا بتعملو بتقدموا بتقدمو بتقدمو عايز عاوز عايزه عاوزة حاجه حاجة حاجا لو سمحت من على علي بكام كام سعر اسعار تحب ممكن ايه ولا و انا نفسي بحب بتاع بتاعكم لسه لسا حضرتك ياباشا باشا يا اكل اكله طيب طب هل دلوقتي بس هو هي ده دي دا كده اللي عند بتعمل بتقدم عن اكتر اكثر اوي قول قولي ممكن مرحبا مرحبتين اهلا أهلا السلام عليكم صباح مساء الخير ازيك إزيك اخبارك شكرا تسلم تمام".split(/\s+/));
+  const LEX=[
+   [/كريبات|كريبه|كريب|كريبس/,/crepe/i],
+   [/كفته|كفتة/,/kofta/i],
+   [/فراخ|فرخه|دجاج|تشيكن|تشكن|بانيه|صدور|شيش|طاووق|تاووك|زنجر/,/chicken|tawook|tawouk|pane|breast|zinger|strips|shawerma|shish/i],
+   [/لحمه|لحم|برجر|ستيك|بيف/,/beef|steak|burger|kofta|meat/i],
+   [/هواوشي|حواوشي/,/hawawshi/i],
+   [/سجق|سوسيس/,/sausage|sogo|sogok/i],
+   [/بيتزا|بيزا/,/pizza/i],
+   [/ساندوتش|سندوتش|ساندوتشات|توست/,/sandwich|toast|burger/i],
+   [/مشويات|مشوي|جريل|شوي/,/grill|bbq|barbecue/i],
+   [/شاورما|شاورمه/,/shawerma|shawarma/i],
+   [/سمك|اسماك/,/fish/i],
+   [/جمبري|روبيان|شريمب/,/shrimp|prawn/i],
+   [/تونه|تونة/,/tuna/i],
+   [/سلطه|سلطات/,/salad/i],
+   [/شوربه|شوربة|سوب/,/soup/i],
+   [/بطاطس|بطاطا|فرايز/,/potato|fries/i],
+   [/جبنه|جبن|تشيز/,/cheese/i],
+   [/بيض/,/egg/i],
+   [/رز|ارز/,/rice/i],
+   [/مكرونه|باستا|نودلز/,/pasta|noodle|macaroni/i],
+   [/بيبسي/,/pepsi/i],
+   [/كولا|كوكاكولا/,/cola/i],
+   [/مياه|ميه|ماء/,/water/i],
+   [/شاي|شاى/,/tea/i],
+   [/قهوه|قهوة|نسكافيه|كابتشينو|لاتيه/,/coffee|nescafe|cappuccino|latte|tea/i],
+   [/حلو|حلويات|ديسرت|كيك|شوكولاته|شوكولاتة|نوتيلا|تشوكليت/,/chocolate|cake|dessert|nutella|sweet|plain/i],
+   [/ايس ?كريم|بوظه|جيلاتي/,/ice ?cream|gelato/i],
+   [/فطير|فطائر/,/feteer|pie/i],
+   [/كشري/,/koshary|koshari/i],
+   [/فول|طعميه|فلافل/,/foul|falafel|taamia/i],
+   [/شكشوكه/,/shakshuka/i],
+   [/ناجتس/,/nugget/i],
+   [/ميكس|مشكل/,/mix/i],
+   [/وجبه|وجبات|ميل|كومبو/,/meal|box|combo/i],
+   [/اطفال|كيدز/,/kids|child/i],
+   [/ستربس/,/strips/i],
+   [/كرانشي|مقرمش/,/crunchy/i],
+   [/فاهيتا/,/fajita/i],
+   [/كوردون/,/cordon/i],
+   [/رانش/,/ranch/i],
+   [/باربكيو|باربيكيو/,/bbq|barbecue/i],
+   [/مارجريتا/,/margherita/i],
+   [/سوبريم/,/supreme/i],
+   [/مكسيكانو|مكسيكي/,/mexicano|mexican/i],
+   [/خضار|نباتي|فيجي/,/vegetable|veggie|veg/i]
   ];
-  var WHAT = ["بالفراخ", "باللحمة", "بيتزا", "كريب", "حلو", "مشروبات", "سمك"];
-  var last = null; // سياق آخر اقتراح — في ذاكرة الصفحة بس، بيتشال لما الصفحة تتقفل
-  var CHEAP = /رخيص|رخيصه|ارخص|على قد|ميزانيه|مبلغ|قليل/;
-  var EXP = /اغلى|اغلي|غالي|فخم|افخم/;
-  var MORE = /حاجه تانيه|حاجة تانية|حاجه تاني|تاني|غير كده|مش عايز ده|حاجه غير/;
-  function suggest(q) {
-    var t = norm(q);
-    if (/بكام|كام|سعر|اسعار|price/.test(t) && !/رخيص|ارخص|اغلى|ميزانيه/.test(t)) return "";
-    if (/صور|صورة|صوره|photo|picture|image/.test(t)) {
-      var pics = cards().filter(function (c) { return c.v; });
-      if (pics.length) return "أيوه عندنا صور للمنيو، دي أحلاها:\n" + pics.slice(0, 4).map(function (c) { return c.name + ": " + c.price + " ج"; }).join("\n");
+  const TAG=[[/رخيص|رخيصه|ارخص|على ?قد|ميزانيه|مبلغ|قليل/,"cheap"],[/اغلى|اغلي|غالي|فخم|افخم/,"expensive"],[/مشروب|مشروبات|عصير|drink|بيبسي|كولا|شاي|شاى|قهوه|قهوة|ساقع|سخن|مياه/,"drink"],[/صور|صوره|صورة|photo|picture|image/,"photos"]];
+  const SVC=/استلام|استلم|تيك ?اواي|من الفرع|تحضير|تجهيز|يجهز|جاهز|وقت قد|مواعيد|ميعاد|فاتح|بتقفل|بتفتح|شغالين|توصيل|دليفري|بتوصل|توصلوا|مناطق|اقل (مبلغ|طلب|اوردر)|حد ادني|مينيمم|تليفون|رقمكم|رقم المطعم|الرقم|موبايل|صاله|ترابيزه|اقعد|حجز|احجز|سفري|شحن|فيزا|الدفع/;
+  var MENU=[], MS=[];
+  function buildMenu(){ MENU=[]; MS=[]; if(!DATA||!DATA.sections)return; DATA.sections.forEach(function(s){(s.items||[]).forEach(function(i){MENU.push({n:i.name,p:i.price,s:s.name||""})})}); MS=MENU.map(function(m){return norm(m.n+" "+m.s)}); }
+  const isHot=n=>/شاي|شاى|قهوه|قهوة|نسكافيه|كابتشينو|لاتيه|هوت ?شوكولات/i.test(MENU[n].n)||/\b(tea|coffee|cappuccino|latte|nescafe|espresso|americano)\b/i.test(MENU[n].n);
+  const isDrink=n=>/مشروب|drink|عصير|مياه|juice/i.test(MENU[n].s)||/كولا|بيبسي|ميرندا|سفن|مياه|ماء|عصير|فيمتو|شويبس|ريدبول|شاي|قهوه|نسكافيه|كابتشينو|فانتا/i.test(MENU[n].n)||/\b(pepsi|cola|mirinda|7 ?up|juice|water|schweppes|red ?bull|fanta|sprite)\b/i.test(MENU[n].n);
+  function menuLookup(q){
+    const raw=String(q||"").slice(0,140); if(!raw.trim())return null;
+    if(!MENU.length)buildMenu(); if(!MENU.length)return null;
+    const t=norm(raw), out={q:raw,tags:[]};
+    if(SVC.test(t)){const f={};["hours","delivery","areas","minOrder","pickup","phone","address"].forEach(function(k){if(DATA[k])f[k]=String(DATA[k]).slice(0,160)});out.service=true;out.facts=f}
+    const words=[],raws=[];
+    raw.replace(/[^A-Za-z0-9\u0621-\u064a\s]/g," ").split(/\s+/).forEach(function(w0){
+      const w=norm(w0); if(!w||w.length<2||STOP.has(w))return; const st=w.replace(/^ال/,""); if(!st||st.length<2||STOP.has(st))return;
+      for(let i=0;i<TAG.length;i++)if(TAG[i][0].test(st)){if(out.tags.indexOf(TAG[i][1])<0)out.tags.push(TAG[i][1]);return}
+      if(words.indexOf(st)<0){words.push(st);raws.push(w0)}});
+    if(raws.length)out.asked=raws.join(" ");
+    const rx=w=>{const r=[];for(let i=0;i<LEX.length;i++)if(LEX[i][0].test(w))r.push(LEX[i][1]);if(!r.length)r.push(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));return r};
+    const hits=w=>{const rs=rx(w),vs=[w],ha=w.replace(/ه$/,"");if(ha!==w&&ha.length>2){vs.push(ha);vs.push(ha+"ه")}const o=[];
+      for(let n=0;n<MENU.length;n++){let ok=false;
+        for(let v=0;v<vs.length&&!ok;v++)if(MS[n].indexOf(vs[v])>=0)ok=true;
+        for(let j=0;j<rs.length&&!ok;j++)if(rs[j].test(MS[n]))ok=true;
+        if(ok)o.push(n)}
+      return o};
+    const mk=n=>({name:MENU[n].n,price:MENU[n].p,sec:MENU[n].s});
+    let match=[],close=[];
+    if(out.tags.indexOf("drink")>=0){
+      const all=[];for(let n=0;n<MENU.length;n++)if(isDrink(n))all.push(n);
+      const wantHot=/سخن|سخنه|ساخن|ساخنه|هوت|شاي|شاى|قهوه|قهوة|نسكافيه|كابتشينو|hot|tea|coffee/.test(t);
+      const h=all.filter(isHot);
+      if(wantHot){match=h;close=all.filter(function(n){return !isHot(n)})}else{match=all.filter(function(n){return !isHot(n)}).concat(h)}
+      if(!match.length&&!close.length)match=all;
+    }else if(out.tags.indexOf("cheap")>=0||out.tags.indexOf("expensive")>=0){
+      const pool=[];for(let n=0;n<MENU.length;n++)if(!isDrink(n)&&!/حلويات|dessert|سلط|صوص|اضاف|إضاف|sauce|salad|extra|side/i.test(MENU[n].s))pool.push(n);
+      const hs=words.map(hits).filter(function(a){return a.length}),src=hs.length?pool.filter(function(n){return hs.every(function(a){return a.indexOf(n)>=0})}):[];
+      const base=(src.length?src:pool).slice().sort(function(a,b){return out.tags.indexOf("cheap")>=0?MENU[a].p-MENU[b].p:MENU[b].p-MENU[a].p});
+      match=base.slice(0,4);
+    }else if(words.length){
+      const hs=words.map(hits),miss=[];
+      words.forEach(function(w,i){if(!hs[i].length)miss.push(w)});
+      if(miss.length)out.missing=miss;
+      else{const inter=[];for(let n=0;n<MENU.length;n++)if(hs.every(function(a){return a.indexOf(n)>=0}))inter.push(n);match=inter}
+      if(!match.length){const seen={},add=function(a,c){a.slice(0,c||2).forEach(function(n){if(close.length<4&&!seen[n]){seen[n]=1;close.push(n)}})};
+        add(hs[0]||[],2);add(hs[hs.length-1]||[],2);hs.forEach(function(a){add(a,1)})}
     }
-    var DRINK = /مشروب|مشروبات|عصير|drink|بيبسي|كولا|شاي|قهوه|ساقع|سخن/;
-    var HOT = /سخن|سخنه|ساخن|ساخنه|هوت|شاي|شاى|قهوه|قهوة|نسكافيه|كابتشينو|hot/;
-    var COLD = /ساقع|ساقعه|ساقعين|بارد|بارده|مثلج|ايس|ice|cold/;
-    var isDrinkName = function (n) { return /pepsi|cola|كولا|بيبسي|ميرندا|mirinda|7 ?up|سفن|مياه|ماء|عصير|juice|water|فيمتو|شويبس|schweppes|ريدبول|red ?bull|شاي|قهوه|نسكافيه|كابتشينو/i.test(n); };
-    var isHotName = function (n) { return /شاي|قهوه|نسكافيه|كابتشينو|هوت ?شوكليت|hot ?choc/i.test(n); };
-    var fmt = function (a) { return a.slice(0, 4).map(function (c) { return c.name + ": " + c.price + " ج"; }).join("\n"); };
-    if (DRINK.test(t) || (last && last.topic === "drink" && /سخن|ساقع|بارد|تاني|كمان|غير/.test(t) && t.length < 26)) {
-      var drinks = items.map(function (it, n) { return { id: String(n), name: it.name, price: it.price, sec: secs[n] || "" }; })
-        .filter(function (m) { return /مشروب|drink|عصير|مياه/i.test(m.sec) || (!m.sec && isDrinkName(m.name)); });
-      if (drinks.length) {
-        var wantHot = HOT.test(t), wantCold = COLD.test(t);
-        if (wantHot || wantCold) {
-          var sel = drinks.filter(function (m) { return wantHot ? isHotName(m.name) : !isHotName(m.name); });
-          if (!sel.length) {
-            last = { topic: "drink", kw: -1, ids: [] };
-            return "مفيش عندنا " + (wantHot ? "مشروبات سخنة" : "مشروبات ساقعة") + " خالص.\nعندنا بس:\n" + fmt(drinks) + "\nتحب حاجة منهم؟";
-          }
-          last = { topic: "drink", kw: -1, ids: sel.map(function (m) { return m.id; }) };
-          return (wantHot ? "المشروبات السخنة عندنا:" : "المشروبات الساقعة عندنا:") + "\n" + fmt(sel);
-        }
-        last = { topic: "drink", kw: -1, ids: drinks.map(function (m) { return m.id; }) };
-        return "عندنا مشروبات:\n" + fmt(drinks) + "\nساقعة كلها، مفيش سخنة.";
-      }
-    }
-    var hit = null, ki = -1;
-    for (var i = 0; i < KEYS.length; i++) if (KEYS[i][0].test(t)) { hit = KEYS[i]; ki = i; break; }
-    var cheap = CHEAP.test(t), exp = EXP.test(t), more = MORE.test(t);
-    var ask = /عندكم|عندك|منيو|اكل ايه|عايز اكل|عاوز اكل|جعان|محتار|رشح|ترشح|اقترح|اختار|انصح|احسن|افضل|الاكثر|بتاعكم|اللي عندكم|فيه ايه|في ايه|نفسي في|عايز حاجه|عاوز حاجه|حاجه حلوه|حاجة حلوة|حاجه خفيفه|رخيص|ارخص|اغلى|اغلي|غالي/.test(t);
-    if (!ask && !hit && !more) return "";
-    if (!hit && last && (cheap || exp || more) && last.kw >= 0) { hit = KEYS[last.kw]; ki = last.kw; }
-    var ok = cards().filter(function (c) { return c.v; });
-    var menu = items.map(function (it, n) { return { id: String(n), name: it.name, price: it.price, sec: secs[n] || "", v: false }; });
-    if (!ok.length && !menu.length) return "";
-    var L, opener;
-    if (cheap || exp) {
-      var pool = menu.filter(function (m) { return !/مشروب|حلويات|اضاف|إضاف/.test(m.sec); });
-      if (hit) { var f = pool.filter(function (m) { return hit[1].test(norm(m.name)) || hit[1].test(norm(m.sec)); }); if (f.length) pool = f; }
-      pool = pool.slice().sort(function (a, b) { return cheap ? a.price - b.price : b.price - a.price; });
-      L = pool.slice(0, 4);
-      opener = (cheap ? "أرخص حاجة عندنا" : "أغلى حاجة عندنا") + (hit ? " " + WHAT[ki] : "") + ":";
-    } else {
-      L = hit ? ok.filter(function (c) { return hit[1].test(norm(c.name)); }) : ok.slice();
-      var moreM = menu.filter(function (m) {
-        if (hit && !hit[1].test(norm(m.name))) return false;
-        return !L.some(function (c) { return c.id === m.id; });
-      });
-      L = L.concat(hit ? moreM : moreM.slice(0, Math.max(0, 4 - L.length)));
-      if (!L.length) {
-        if (!hit) return "";
-        var near = ok.concat(menu.filter(function (m) { return !ok.some(function (c) { return c.id === m.id; }); }));
-        last = { kw: -1, ids: [] };
-        return "مفيش عندنا " + WHAT[ki].replace(/^ب/, "") + " في المنيو.\nبس عندنا:\n" + fmt(near) + "\nتحب حاجة منهم؟";
-      }
-      opener = (more && !hit ? "عندنا كمان" : "أحلى حاجة" + (hit ? " " + WHAT[ki] : "")) + " عندنا:";
-    }
-    if (!L.length) return "";
-    last = { kw: hit ? ki : -1, ids: L.map(function (c) { return c.id; }) };
-    return opener + "\n" + fmt(L);
+    out.matches=match.slice(0,4).map(mk);out.close=close.slice(0,4).map(mk);out.found=out.matches.length>0;
+    const exists=/فيه|عندكم|عندك|عندكو|موجود|بتعملوا|بتعملو|بتقدموا|بتقدمو|معاكم|لسه|لسا/.test(t);
+    if(out.missing&&out.missing.length===words.length&&!exists&&!out.tags.length&&!out.service)return null;
+    if(!out.matches.length&&!out.close.length&&!out.missing&&!out.tags.length&&!out.service)return null;
+    out.sections=DATA.sections.map(function(s){return s.name}).slice(0,14);
+    return out;
   }
 
-  // نلفّ askBot من غير ما نلمس core/
-  var orig = window.askBot || null;
-  Object.defineProperty(window, "askBot", {
-    configurable: true,
-    get: function () {
-      return async function (h, q) {
-        for (var i = 0; i < 100 && !orig; i++) await new Promise(function (r) { setTimeout(r, 50); });
-        try { await ready; } catch (e) { }
-        var s = suggest(q);
-        if (s) return s;
-        return orig ? await orig(h, q) : "";
-      };
-    },
-    set: function (v) { orig = v; }
+  // ===== ٢) الرد من الـAPI (الصياغة للذكاء، مفيش رد جاهز هنا) =====
+  const API="https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/sales-chat";
+  const kind=function(){const m=location.href.match(/\/demos\/([a-z0-9-]+)\//);return m?m[1]:"restaurants"};
+  const ask=async function(h,q,lk){
+    const site=DATA?Object.assign({},DATA):{};
+    if(lk)site.lookup=lk;
+    try{
+      const r=await fetch(API,{method:"POST",signal:AbortSignal.timeout(20000),headers:{"Content-Type":"application/json"},body:JSON.stringify({type:kind(),site:site,messages:(h||[]).slice(-10)})});
+      const j=await r.json();
+      if(j&&j.ok!==false&&j.reply)return j.reply;
+    }catch(e){}
+    return "";
+  };
+  const contact=function(){const w=((DATA&&DATA.whatsapp)||"").replace(/^20/,"0"),p=(DATA&&DATA.phone)||"";return p||w?"كلّم المطعم على "+(p||w):"كلّم المطعم مباشرة"};
+  var orig=null;
+  Object.defineProperty(window,"askBot",{
+    configurable:true,
+    get:function(){return async function(h,q){
+      try{await ready}catch(e){}
+      const lk=menuLookup(q);
+      const r=await ask(h,q,lk);
+      if(r)return r;
+      return "معلش، مش قادر أرد دلوقتي. جرّب تاني بعد شوية أو "+contact()+".";
+    };},
+    set:function(v){orig=v;}
   });
-
-  // الطلب خلص (زرار واتساب) → ننسى سياق الاقتراحات. السياق كله في ذاكرة الصفحة بس
-  document.addEventListener("click", function (e) {
-    if (e.target.closest && e.target.closest("#od")) last = null;
-  }, true);
 
   // الدوسة على صنف في الرد توديه لكارته
   document.addEventListener("click", function (e) {
