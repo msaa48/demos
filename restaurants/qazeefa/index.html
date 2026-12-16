@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>قذيفة | مشويات ومندي وصواني — سوهاج</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>قذيفة | مشويات ومندي وصواني — سوهاج</title>
 <style>
 /* شبكة صور قذيفة تحت أزرار الرئيسية */
 html body .pg .ac .cat{display:grid;gap:10px;margin:8px 0 4px}
@@ -62,10 +62,13 @@ html body .pg .back,html body #bk{color:#1d1d1d!important}
 </script>
 <script>
 (function(){
-  /* زرار «اتكلم» + نطق ردود المساعد بصوت عربي من المتصفح نفسه (Web Speech API)، من غير أي خدمة مدفوعة. */
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, SYN=window.speechSynthesis;
-  var st={listening:false,speaking:false,voice:null,unlocked:false,waited:false,spoke:false};
+  /* زرار «اتكلم» + نطق ردود المساعد بصوت عربي.
+     التحويل بالمايك من المتصفح، والصوت نفسه بيتحمّل mp3 من النت فيشتغل على أي تليفون من غير أي تثبيت. */
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, SYN=window.speechSynthesis, AU=window.Audio;
+  var TTS="https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=";
+  var st={listening:false,speaking:false};
   var btn=null,box=null,snd=null,chat=null,rec=null,lastSys="";
+  var queue=[],qi=0,gen=0,audio=null,pre={},fails=0,total=0,started=false;
 
   var css=document.createElement("style");
   css.textContent=[
@@ -81,15 +84,6 @@ html body .pg .back,html body #bk{color:#1d1d1d!important}
   ].join("\n");
   document.head.appendChild(css);
 
-  function voices(){ return SYN?(SYN.getVoices()||[]):[]; }
-  function pick(){
-    var vs=voices(),ar=[],i;
-    for(i=0;i<vs.length;i++) if(/^ar/i.test(vs[i].lang||"")) ar.push(vs[i]);
-    st.voice=ar.filter(function(v){return /ar[-_]EG/i.test(v.lang)})[0]||ar[0]||null;
-    return st.voice;
-  }
-  if(SYN){ pick(); SYN.onvoiceschanged=function(){ pick(); }; }
-
   function paint(){
     if(!btn) return;
     var t=btn.querySelector(".t");
@@ -103,41 +97,94 @@ html body .pg .back,html body #bk{color:#1d1d1d!important}
     var d=document.createElement("div"); d.className="bub sys"; d.setAttribute("data-voiced","1"); d.textContent=t;
     chat.appendChild(d); d.scrollIntoView({block:"end"});
   }
-  function unlock(){
-    if(!SYN||st.unlocked) return;
-    st.unlocked=true;
-    try{ var u=new SpeechSynthesisUtterance(" "); u.volume=0; u.lang="ar"; SYN.speak(u); }catch(e){}
+
+  /* تقسيم الرد لجمل قصيرة: خدمة الصوت بترفض النص الطويل، فكل جزء أقل من ١٧٠ حرف */
+  function split(t){
+    t=String(t||"").replace(/[\u200b-\u200f\u202a-\u202e]/g,"").replace(/\s+/g," ").trim();
+    var MAX=165, sents=[], cur="", i, ch, out=[], line="";
+    for(i=0;i<t.length;i++){
+      ch=t.charAt(i); cur+=ch;
+      if(".!?؟؛\n".indexOf(ch)>=0){ sents.push(cur); cur=""; }
+    }
+    if(cur.trim()) sents.push(cur);
+    for(i=0;i<sents.length;i++){
+      var s=sents[i].trim();
+      if(!s) continue;
+      while(s.length>MAX){
+        var cut=s.lastIndexOf(" ",MAX);
+        if(cut<40) cut=MAX;
+        out.push(s.slice(0,cut).trim()); s=s.slice(cut).trim();
+      }
+      if(!s) continue;
+      if((line+" "+s).trim().length<=MAX) line=(line?line+" ":"")+s;
+      else { if(line) out.push(line); line=s; }
+    }
+    if(line) out.push(line);
+    return out;
   }
-  function say(text){
-    if(!SYN||!text) return;
-    var v=pick();
-    if(!v&&!st.waited){ st.waited=1; setTimeout(function(){ say(text); },1200); return; }
-    if(!v){
-      sys(voices().length
-        ? "مفيش صوت عربي على الجهاز، فالرد بيتكتب مش بيتقرا. نزّل صوت عربي من إعدادات اللغة والصوت، أو افتح الديمو في كروم."
-        : "المتصفح مفيهوش أصوات نطق. دوس 🔊 جنب الرد؛ ولو مفيش صوت، نزّل «تحويل النص لكلام» من إعدادات الجهاز.");
+  function url(s){ return TTS+encodeURIComponent(s); }
+  function stopAll(){
+    gen++; queue=[]; qi=0; pre={}; fails=0; total=0; started=false;
+    if(audio){ try{ audio.pause(); }catch(e){} audio=null; }
+    st.speaking=false; paint();
+  }
+  function next(){
+    var g=gen;
+    if(qi>=queue.length){
+      st.speaking=false; paint();
+      if(total&&fails>=total) fallback();
       return;
     }
-    try{ SYN.cancel(); }catch(e){}
-    var u=new SpeechSynthesisUtterance(text);
-    u.voice=v; u.lang=v.lang; u.rate=1; u.pitch=1;
-    st.spoke=false;
-    u.onstart=function(){ st.spoke=true; st.speaking=true; paint(); };
-    u.onend=function(){ st.speaking=false; paint(); };
-    u.onerror=function(e){
-      st.speaking=false; paint();
-      var k=(e&&e.error)||"?";
-      if(k!=="interrupted"&&k!=="canceled") sys("الصوت ما اشتغلش ("+k+"). دوس 🔊 جنب الرد وجرّب تاني.");
-    };
+    var a=pre[qi]||mk(queue[qi]);
+    audio=a;
+    a.onended=function(){ if(g!==gen) return; qi++; next(); };
+    a.onerror=function(){ if(g!==gen) return; fails++; qi++; next(); };
+    a.onplaying=function(){ if(g!==gen) return; started=true; };
+    try{
+      var p=a.play();
+      if(p&&p.catch) p.catch(function(){ if(g!==gen) return; fails++; qi++; next(); });
+    }catch(e){ fails++; qi++; next(); return; }
+  }
+  function mk(s){
+    var a=new AU(url(s));
+    try{ a.preload="auto"; }catch(e){}
+    if("referrerPolicy" in a){ try{ a.referrerPolicy="no-referrer"; }catch(e){} }
+    return a;
+  }
+  function prefetchAll(){
+    pre={};
+    for(var i=0;i<queue.length;i++) pre[i]=mk(queue[i]);
+  }
+  function say(text){
+    if(!text||!AU) return;
+    stopAll();
+    queue=split(text);
+    if(!queue.length) return;
+    total=queue.length;
+    prefetchAll();
     st.speaking=true; paint();
-    try{ SYN.speak(u); }catch(e){ st.speaking=false; paint(); sys("الصوت ما اشتغلش. دوس 🔊 جنب الرد."); return; }
-    setTimeout(function(){ if(!st.spoke&&!st.listening) sys("الصوت ما اشتغلش. دوس 🔊 جنب الرد وجرّب تاني."); },3000);
+    next();
+    setTimeout(function(){ if(st.speaking&&!started&&fails>=total) fallback(); },7000);
+  }
+  /* لو النت قاطع خالص: نحاول صوت الجهاز لو فيه صوت عربي، وإلا رسالة قصيرة واحدة */
+  function fallback(){
+    if(!SYN) return;
+    var vs=SYN.getVoices()||[],ar=[],i;
+    for(i=0;i<vs.length;i++) if(/^ar/i.test(vs[i].lang||"")) ar.push(vs[i]);
+    if(!ar.length){ sys("الصوت ما اشتغلش. اتأكد من النت وجرّب تدوس 🔊 تاني."); return; }
+    try{
+      var u=new SpeechSynthesisUtterance(queue.join(" ")||" ");
+      u.voice=ar[0]; u.lang=ar[0].lang;
+      u.onend=function(){ st.speaking=false; paint(); };
+      u.onerror=function(){ st.speaking=false; paint(); sys("الصوت ما اشتغلش. اتأكد من النت وجرّب تدوس 🔊 تاني."); };
+      SYN.cancel(); SYN.speak(u);
+    }catch(e){ sys("الصوت ما اشتغلش. اتأكد من النت وجرّب تدوس 🔊 تاني."); }
   }
   function addSay(node,text){
     if(!node||!text||node.querySelector(".say")) return;
     var b=document.createElement("button");
     b.type="button"; b.className="say"; b.setAttribute("aria-label","اسمع الرد"); b.textContent="🔊";
-    b.onclick=function(ev){ if(ev&&ev.stopPropagation)ev.stopPropagation(); unlock(); say(text); };
+    b.onclick=function(ev){ if(ev&&ev.stopPropagation)ev.stopPropagation(); say(text); };
     node.appendChild(b);
   }
   function watch(){
@@ -155,7 +202,7 @@ html body .pg .back,html body #bk{color:#1d1d1d!important}
       if(last){
         last.setAttribute("data-voiced","1");
         var txt=(last.innerText||last.textContent||"").trim();
-        say(txt); addSay(last,txt);
+        addSay(last,txt); say(txt);
       }
     };
     new MutationObserver(function(){ if(t)clearTimeout(t); t=setTimeout(scan,300); }).observe(chat,{childList:true,subtree:true,characterData:true});
@@ -202,14 +249,13 @@ html body .pg .back,html body #bk{color:#1d1d1d!important}
     btn=document.createElement("button"); btn.type="button"; btn.className="mic"; btn.setAttribute("aria-label","اتكلم");
     btn.innerHTML='<span aria-hidden="true">🎤</span><span class="t">اتكلم</span>';
     btn.onclick=function(){
-      unlock();
-      if(st.speaking&&SYN){ try{ SYN.cancel(); }catch(e){} st.speaking=false; paint(); return; }
+      if(st.speaking){ stopAll(); return; }
       if(st.listening&&rec){ try{ rec.stop(); }catch(e){} return; }
       startRec();
     };
-    snd.addEventListener("click",unlock,true);
     inp.appendChild(btn);
     if(chat){ for(var i=0;i<chat.children.length;i++) chat.children[i].setAttribute("data-voiced","1"); }
+    window.__vs=function(){ return {chunks:total,played:qi,fails:fails,speaking:st.speaking,started:started}; };
     watch(); paint();
     return true;
   }
