@@ -73,7 +73,8 @@
       box.appendChild(row);
     });
     top.style.display = ready ? "block" : "none";
-    top.textContent = showAll ? "إخفاء المخفي" : "عرض المخفي" + (hidden.length ? " (" + hidden.length + ")" : "");
+    var n = hidden.filter(function (s) { return s.indexOf(type + "/") === 0; }).length;
+    top.textContent = showAll ? "إخفاء المخفي" : "عرض المخفي" + (n ? " (" + n + ")" : "");
   }
 
   function set(slug, hide) {
