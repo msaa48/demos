@@ -9,6 +9,8 @@ html body .pg .ac .cat .cd img{display:block;width:100%;height:auto;aspect-ratio
 html body .pg .ac .cat .cd b{display:block;padding:8px 9px 0;font-size:.9rem;line-height:1.45;font-weight:700;overflow-wrap:anywhere}
 html body .pg .ac .cat .cd span{display:block;padding:3px 9px 10px;font-size:1rem;font-weight:800;color:var(--p);white-space:nowrap}
 @media (min-width:700px){html body .pg .ac .cat .cg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* زرار الرجوع كان أبيض على أبيض (bt في data.json = #ffffff) — نخليه مقروء */
+html body .pg .back,html body #bk{color:#1d1d1d!important}
 </style></head><body>
 <script src="../core/app.js"></script>
 <script>
@@ -56,6 +58,132 @@ html body .pg .ac .cat .cd span{display:block;padding:3px 9px 10px;font-size:1re
     return true;
   }
   var n=0;(function tick(){if(build()||n++>250)return;setTimeout(tick,120)})();
+})();
+</script>
+<script>
+(function(){
+  /* زرار «اتكلم» في صفحة المساعد: المايك والصوت من المتصفح نفسه (Web Speech API)، من غير أي خدمة مدفوعة. */
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, SYN=window.speechSynthesis;
+  var st={listening:false,speaking:false,voice:null}, btn=null, box=null, snd=null, chat=null, rec=null;
+
+  var css=document.createElement("style");
+  css.textContent=[
+    "html body .pg .inp .mic{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:13px 14px}",
+    "html body .pg .inp .mic .t{font-size:.92em;font-weight:800}",
+    "html body .pg .inp .mic.rec{background:#c62828!important;animation:mcp 1.1s ease-in-out infinite}",
+    "html body .pg .inp .mic.off{background:#8d8d8d!important}",
+    "html body .pg .bub.sys{opacity:.85;font-size:.95rem;border-style:dashed}",
+    "@keyframes mcp{0%,100%{box-shadow:0 0 0 0 #c6282866}50%{box-shadow:0 0 0 10px #c6282800}}",
+    "@media (max-width:370px){html body .pg .inp .mic .t{display:none}}"
+  ].join("\n");
+  document.head.appendChild(css);
+
+  function pick(){
+    if(!SYN) return null;
+    var vs=SYN.getVoices()||[], ar=[];
+    for(var i=0;i<vs.length;i++) if(/^ar/i.test(vs[i].lang||"")) ar.push(vs[i]);
+    st.voice = ar.filter(function(v){return /ar[-_]EG/i.test(v.lang)})[0] || ar[0] || null;
+    return st.voice;
+  }
+  if(SYN){ pick(); SYN.onvoiceschanged=pick; }
+
+  function paint(){
+    if(!btn) return;
+    var t=btn.querySelector(".t");
+    if(!SR){ btn.className="mic off"; if(t)t.textContent="مش مدعوم"; return; }
+    btn.className="mic"+(st.listening?" rec":"");
+    if(t) t.textContent = st.listening ? "بسمعك…" : (st.speaking ? "⏹ وقف" : "اتكلم");
+  }
+  function sys(t){
+    if(!chat) return;
+    var d=document.createElement("div"); d.className="bub sys"; d.setAttribute("data-voiced","1"); d.textContent=t;
+    chat.appendChild(d); d.scrollIntoView({block:"end"});
+  }
+  function speak(text){
+    if(!SYN||!text) return;
+    try{SYN.cancel();}catch(e){}
+    var u=new SpeechSynthesisUtterance(text), v=pick()||st.voice;
+    if(v){u.voice=v;u.lang=v.lang;}
+    else{
+      u.lang="ar-EG";
+      if(!st.noVoice&&(SYN.getVoices()||[]).length){
+        st.noVoice=1;
+        sys("مفيش صوت عربي على المتصفح ده، فالرد بيتكتب مش بيتقرا. افتح الديمو في كروم.");
+      }
+    }
+    u.rate=1;u.pitch=1;
+    st.speaking=true; paint();
+    u.onend=u.onerror=function(){st.speaking=false;paint();};
+    SYN.speak(u);
+  }
+  function watch(){
+    if(!chat||!window.MutationObserver) return;
+    var t=null;
+    var scan=function(){
+      t=null;
+      var kids=chat.children,last=null;
+      for(var i=0;i<kids.length;i++){
+        var k=kids[i];
+        if(k.classList.contains("me")||k.getAttribute("data-voiced")) continue;
+        var s=(k.innerText||k.textContent||"").trim();
+        if(s&&s!=="…"&&s!=="...") last=k;
+      }
+      if(last){ last.setAttribute("data-voiced","1"); speak((last.innerText||last.textContent||"").trim()); }
+    };
+    new MutationObserver(function(){ if(t)clearTimeout(t); t=setTimeout(scan,300); }).observe(chat,{childList:true,subtree:true,characterData:true});
+  }
+  function ask(text){
+    if(!text||!box||!snd) return;
+    box.value=text; snd.click();
+  }
+  function startRec(){
+    if(!SR){ sys("التحويل بالصوت مش مدعوم على المتصفح ده. جرّب كروم، أو اكتب سؤالك في الخانة."); return; }
+    if(!rec){
+      rec=new SR(); rec.lang="ar-EG"; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1;
+      rec.onstart=function(){st.listening=true;paint();};
+      rec.onend=function(){st.listening=false;paint();};
+      rec.onresult=function(e){
+        var it="",fin="";
+        for(var i=e.resultIndex;i<e.results.length;i++){
+          var r=e.results[i];
+          if(r.isFinal) fin+=r[0].transcript; else it+=r[0].transcript;
+        }
+        if(it&&box) box.value=it;
+        if(fin){ if(box) box.value=fin.trim(); try{rec.stop();}catch(e){} ask(fin.trim()); }
+      };
+      rec.onerror=function(e){
+        st.listening=false;paint();
+        var k=(e&&e.error)||"";
+        if(k==="not-allowed"||k==="service-not-allowed") sys("المتصفح مش سامح بالمايك. اسمح بالمايك من إعدادات الموقع وجرّب تاني.");
+        else if(k==="no-speech") sys("ماسمعتش حاجة. دوس «اتكلم» تاني واتكلم أقرب للمايك.");
+        else if(k==="audio-capture") sys("مفيش مايك متاح على الجهاز ده.");
+        else if(k==="network") sys("التحويل بالصوت مش شغال على المتصفح ده. جرّب كروم، أو اكتب سؤالك.");
+        else if(k!=="aborted") sys("حصلت مشكلة في المايك، جرّب تاني.");
+      };
+    }
+    try{ rec.start(); }catch(e){}
+    setTimeout(function(){
+      if(!st.listening) sys("لسه مستني إذن المايك. لو مش ظاهر عندك إذن، اسمح بالمايك من إعدادات الموقع أو اكتب سؤالك.");
+    },10000);
+  }
+  function wire(){
+    var inp=document.querySelector(".pg .inp");
+    if(!inp||!inp.querySelector("input")||!inp.querySelector("button")) return false;
+    if(inp.querySelector(".mic")) return true;
+    box=inp.querySelector("input"); snd=inp.querySelector("button"); chat=document.querySelector(".pg .chat");
+    btn=document.createElement("button"); btn.type="button"; btn.className="mic"; btn.setAttribute("aria-label","اتكلم");
+    btn.innerHTML='<span aria-hidden="true">🎤</span><span class="t">اتكلم</span>';
+    btn.onclick=function(){
+      if(st.speaking&&SYN){ try{SYN.cancel();}catch(e){} st.speaking=false; paint(); return; }
+      if(st.listening&&rec){ try{rec.stop();}catch(e){} return; }
+      startRec();
+    };
+    inp.appendChild(btn);
+    if(chat){ for(var i=0;i<chat.children.length;i++) chat.children[i].setAttribute("data-voiced","1"); }
+    watch(); paint();
+    return true;
+  }
+  var n=0;(function tick(){ if(wire()||n++>200) return; setTimeout(tick,150); })();
 })();
 </script>
 </body></html>
