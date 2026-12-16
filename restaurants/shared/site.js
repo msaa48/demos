@@ -81,6 +81,9 @@
     var L = cards().filter(function (c) { return c.v; });
     for (var i = 0; i < L.length; i++) if (key(L[i].name) === k) return L[i];
     for (var j = 0; j < L.length; j++) { var ck = key(L[j].name); if (ck.length > 4 && (k.indexOf(ck) === 0 || ck.indexOf(k) === 0)) return L[j]; }
+    // مفيش صورة؟ نعمل الكارت من المنيو نفسه (اسم + سعر) عشان كل المطاعم تطلع بنفس الشكل
+    for (var n = 0; n < items.length; n++) if (key(items[n].name) === k) return { id: String(n), name: items[n].name, price: items[n].price, v: false, el: null, src: "" };
+    for (var m = 0; m < items.length; m++) { var ik = key(items[m].name); if (ik.length > 4 && (ik.indexOf(k) === 0 || k.indexOf(ik) === 0)) return { id: String(m), name: items[m].name, price: items[m].price, v: false, el: null, src: "" }; }
     return null;
   }
   function showCard(id) {
