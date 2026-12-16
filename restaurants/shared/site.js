@@ -43,8 +43,21 @@
   }).catch(function () { });
 
   // كروت الصور من الصفحة نفسها
+  // كروت من صور data.json (photos: اسم الصنف ← اسم الملف) — عشان كل مطعم يطلع بطاقات مش أبل فوود بس
+  function photoCards() {
+    var out = [], P = (DATA && DATA.photos) || {};
+    Object.keys(P).forEach(function (nm) {
+      var f = P[nm]; if (!f) return;
+      var idx = -1, i;
+      for (i = 0; i < items.length; i++) if (key(items[i].name) === key(nm)) { idx = i; break; }
+      if (idx < 0) { var b = key(nm); for (i = 0; i < items.length; i++) { var a = key(items[i].name); if (a.length > 4 && b.length > 4 && (a.indexOf(b) === 0 || b.indexOf(a) === 0)) { idx = i; break; } } }
+      if (idx < 0) return;
+      out.push({ id: String(idx), name: items[idx].name, price: items[idx].price, v: true, el: null, src: f });
+    });
+    return out;
+  }
   function cards() {
-    var out = [], box = document.querySelector(".pg .ac .cat");
+    var out = photoCards(), box = document.querySelector(".pg .ac .cat");
     if (!box) return out;
     [].forEach.call(box.querySelectorAll(".cd,.ct"), function (el) {
       var kids = [].filter.call(el.children, function (c) { return c.tagName !== "IMG"; }), nm = "", pr = "";
@@ -56,7 +69,10 @@
       var dn = el.dataset.n, it = (dn !== undefined && dn !== "" && items[+dn]) ? items[+dn] : null;
       if (!it && nm) for (var i = 0; i < items.length; i++) if (key(items[i].name) === key(nm)) { it = items[i]; break; }
       if (!it) return;
-      out.push({ id: String(items.indexOf(it)), name: it.name, price: it.price, v: el.dataset.v === "1", el: el });
+      var cid = String(items.indexOf(it));
+      var im = el.querySelector("img"), csrc = im ? (im.getAttribute("src") || im.src) : "";
+      for (var k = 0; k < out.length; k++) if (out[k].id === cid) { out[k].el = el; out[k].v = out[k].v || el.dataset.v === "1"; if (csrc) out[k].src = csrc; return; }
+      out.push({ id: cid, name: it.name, price: it.price, v: el.dataset.v === "1", el: el, src: csrc });
     });
     return out;
   }
@@ -70,7 +86,7 @@
   function showCard(id) {
     var c = null, L = cards();
     for (var i = 0; i < L.length; i++) if (L[i].v && L[i].id === String(id)) { c = L[i]; break; }
-    if (!c) return false;
+    if (!c || !c.el) return false;
     var el = c.el;
     var run = function (t) {
       var box = el.closest(".pg");
@@ -243,7 +259,7 @@
       if (!m) return;
       var c = cardOf(m[1].trim()); if (!c) return;
       if (!agrid) { agrid = document.createElement("div"); agrid.className = "icards"; el.parentNode.insertBefore(agrid, el); }
-      var src = c.el.querySelector("img"); src = src ? (src.getAttribute("src") || src.src) : "";
+      var src = c.src || "";
       var card = document.createElement("button");
       card.type = "button"; card.className = "icard"; card.dataset.n = c.id;
       card.setAttribute("aria-label", c.name + " — " + c.price + " ج، شوفه في المنيو");
@@ -258,7 +274,7 @@
     [].forEach.call(rows, function (r) {
       var nm = r.querySelector("bdi"); if (!nm) return;
       var c = cardOf(nm.textContent); if (!c) return;
-      var src = c.el.querySelector("img"); src = src ? (src.getAttribute("src") || src.src) : "";
+      var src = c.src || "";
       var card = document.createElement("button");
       card.type = "button"; card.className = "icard"; card.dataset.n = c.id;
       card.setAttribute("aria-label", c.name + " — " + c.price + " ج، شوفه في المنيو");
