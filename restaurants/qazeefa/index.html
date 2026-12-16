@@ -62,9 +62,10 @@ html body .pg .back,html body #bk{color:#1d1d1d!important}
 </script>
 <script>
 (function(){
-  /* زرار «اتكلم» في صفحة المساعد: المايك والصوت من المتصفح نفسه (Web Speech API)، من غير أي خدمة مدفوعة. */
+  /* زرار «اتكلم» + نطق ردود المساعد بصوت عربي من المتصفح نفسه (Web Speech API)، من غير أي خدمة مدفوعة. */
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition, SYN=window.speechSynthesis;
-  var st={listening:false,speaking:false,voice:null}, btn=null, box=null, snd=null, chat=null, rec=null;
+  var st={listening:false,speaking:false,voice:null,unlocked:false,waited:false,spoke:false};
+  var btn=null,box=null,snd=null,chat=null,rec=null,lastSys="";
 
   var css=document.createElement("style");
   css.textContent=[
@@ -73,62 +74,89 @@ html body .pg .back,html body #bk{color:#1d1d1d!important}
     "html body .pg .inp .mic.rec{background:#c62828!important;animation:mcp 1.1s ease-in-out infinite}",
     "html body .pg .inp .mic.off{background:#8d8d8d!important}",
     "html body .pg .bub.sys{opacity:.85;font-size:.95rem;border-style:dashed}",
+    "html body .pg .bub .say{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin:10px 0 0;padding:0;border:0;border-radius:999px;background:var(--p);color:#fff;font-size:16px;line-height:1;cursor:pointer;box-shadow:0 3px 10px #0002}",
+    "html body .pg .bub .say:active{translate:0 1px}",
     "@keyframes mcp{0%,100%{box-shadow:0 0 0 0 #c6282866}50%{box-shadow:0 0 0 10px #c6282800}}",
     "@media (max-width:370px){html body .pg .inp .mic .t{display:none}}"
   ].join("\n");
   document.head.appendChild(css);
 
+  function voices(){ return SYN?(SYN.getVoices()||[]):[]; }
   function pick(){
-    if(!SYN) return null;
-    var vs=SYN.getVoices()||[], ar=[];
-    for(var i=0;i<vs.length;i++) if(/^ar/i.test(vs[i].lang||"")) ar.push(vs[i]);
-    st.voice = ar.filter(function(v){return /ar[-_]EG/i.test(v.lang)})[0] || ar[0] || null;
+    var vs=voices(),ar=[],i;
+    for(i=0;i<vs.length;i++) if(/^ar/i.test(vs[i].lang||"")) ar.push(vs[i]);
+    st.voice=ar.filter(function(v){return /ar[-_]EG/i.test(v.lang)})[0]||ar[0]||null;
     return st.voice;
   }
-  if(SYN){ pick(); SYN.onvoiceschanged=pick; }
+  if(SYN){ pick(); SYN.onvoiceschanged=function(){ pick(); }; }
 
   function paint(){
     if(!btn) return;
     var t=btn.querySelector(".t");
     if(!SR){ btn.className="mic off"; if(t)t.textContent="مش مدعوم"; return; }
     btn.className="mic"+(st.listening?" rec":"");
-    if(t) t.textContent = st.listening ? "بسمعك…" : (st.speaking ? "⏹ وقف" : "اتكلم");
+    if(t) t.textContent=st.listening?"بسمعك…":(st.speaking?"⏹ وقف":"اتكلم");
   }
   function sys(t){
-    if(!chat) return;
+    if(!chat||!t||t===lastSys) return;
+    lastSys=t;
     var d=document.createElement("div"); d.className="bub sys"; d.setAttribute("data-voiced","1"); d.textContent=t;
     chat.appendChild(d); d.scrollIntoView({block:"end"});
   }
-  function speak(text){
+  function unlock(){
+    if(!SYN||st.unlocked) return;
+    st.unlocked=true;
+    try{ var u=new SpeechSynthesisUtterance(" "); u.volume=0; u.lang="ar"; SYN.speak(u); }catch(e){}
+  }
+  function say(text){
     if(!SYN||!text) return;
-    try{SYN.cancel();}catch(e){}
-    var u=new SpeechSynthesisUtterance(text), v=pick()||st.voice;
-    if(v){u.voice=v;u.lang=v.lang;}
-    else{
-      u.lang="ar-EG";
-      if(!st.noVoice&&(SYN.getVoices()||[]).length){
-        st.noVoice=1;
-        sys("مفيش صوت عربي على المتصفح ده، فالرد بيتكتب مش بيتقرا. افتح الديمو في كروم.");
-      }
+    var v=pick();
+    if(!v&&!st.waited){ st.waited=1; setTimeout(function(){ say(text); },1200); return; }
+    if(!v){
+      sys(voices().length
+        ? "مفيش صوت عربي على الجهاز، فالرد بيتكتب مش بيتقرا. نزّل صوت عربي من إعدادات اللغة والصوت، أو افتح الديمو في كروم."
+        : "المتصفح مفيهوش أصوات نطق. دوس 🔊 جنب الرد؛ ولو مفيش صوت، نزّل «تحويل النص لكلام» من إعدادات الجهاز.");
+      return;
     }
-    u.rate=1;u.pitch=1;
+    try{ SYN.cancel(); }catch(e){}
+    var u=new SpeechSynthesisUtterance(text);
+    u.voice=v; u.lang=v.lang; u.rate=1; u.pitch=1;
+    st.spoke=false;
+    u.onstart=function(){ st.spoke=true; st.speaking=true; paint(); };
+    u.onend=function(){ st.speaking=false; paint(); };
+    u.onerror=function(e){
+      st.speaking=false; paint();
+      var k=(e&&e.error)||"?";
+      if(k!=="interrupted"&&k!=="canceled") sys("الصوت ما اشتغلش ("+k+"). دوس 🔊 جنب الرد وجرّب تاني.");
+    };
     st.speaking=true; paint();
-    u.onend=u.onerror=function(){st.speaking=false;paint();};
-    SYN.speak(u);
+    try{ SYN.speak(u); }catch(e){ st.speaking=false; paint(); sys("الصوت ما اشتغلش. دوس 🔊 جنب الرد."); return; }
+    setTimeout(function(){ if(!st.spoke&&!st.listening) sys("الصوت ما اشتغلش. دوس 🔊 جنب الرد وجرّب تاني."); },3000);
+  }
+  function addSay(node,text){
+    if(!node||!text||node.querySelector(".say")) return;
+    var b=document.createElement("button");
+    b.type="button"; b.className="say"; b.setAttribute("aria-label","اسمع الرد"); b.textContent="🔊";
+    b.onclick=function(ev){ if(ev&&ev.stopPropagation)ev.stopPropagation(); unlock(); say(text); };
+    node.appendChild(b);
   }
   function watch(){
     if(!chat||!window.MutationObserver) return;
     var t=null;
     var scan=function(){
       t=null;
-      var kids=chat.children,last=null;
-      for(var i=0;i<kids.length;i++){
+      var kids=chat.children,last=null,i;
+      for(i=0;i<kids.length;i++){
         var k=kids[i];
         if(k.classList.contains("me")||k.getAttribute("data-voiced")) continue;
         var s=(k.innerText||k.textContent||"").trim();
         if(s&&s!=="…"&&s!=="...") last=k;
       }
-      if(last){ last.setAttribute("data-voiced","1"); speak((last.innerText||last.textContent||"").trim()); }
+      if(last){
+        last.setAttribute("data-voiced","1");
+        var txt=(last.innerText||last.textContent||"").trim();
+        say(txt); addSay(last,txt);
+      }
     };
     new MutationObserver(function(){ if(t)clearTimeout(t); t=setTimeout(scan,300); }).observe(chat,{childList:true,subtree:true,characterData:true});
   }
@@ -140,19 +168,19 @@ html body .pg .back,html body #bk{color:#1d1d1d!important}
     if(!SR){ sys("التحويل بالصوت مش مدعوم على المتصفح ده. جرّب كروم، أو اكتب سؤالك في الخانة."); return; }
     if(!rec){
       rec=new SR(); rec.lang="ar-EG"; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1;
-      rec.onstart=function(){st.listening=true;paint();};
-      rec.onend=function(){st.listening=false;paint();};
+      rec.onstart=function(){ st.listening=true; paint(); };
+      rec.onend=function(){ st.listening=false; paint(); };
       rec.onresult=function(e){
-        var it="",fin="";
-        for(var i=e.resultIndex;i<e.results.length;i++){
+        var it="",fin="",i;
+        for(i=e.resultIndex;i<e.results.length;i++){
           var r=e.results[i];
           if(r.isFinal) fin+=r[0].transcript; else it+=r[0].transcript;
         }
         if(it&&box) box.value=it;
-        if(fin){ if(box) box.value=fin.trim(); try{rec.stop();}catch(e){} ask(fin.trim()); }
+        if(fin){ if(box) box.value=fin.trim(); try{ rec.stop(); }catch(e2){} ask(fin.trim()); }
       };
       rec.onerror=function(e){
-        st.listening=false;paint();
+        st.listening=false; paint();
         var k=(e&&e.error)||"";
         if(k==="not-allowed"||k==="service-not-allowed") sys("المتصفح مش سامح بالمايك. اسمح بالمايك من إعدادات الموقع وجرّب تاني.");
         else if(k==="no-speech") sys("ماسمعتش حاجة. دوس «اتكلم» تاني واتكلم أقرب للمايك.");
@@ -174,10 +202,12 @@ html body .pg .back,html body #bk{color:#1d1d1d!important}
     btn=document.createElement("button"); btn.type="button"; btn.className="mic"; btn.setAttribute("aria-label","اتكلم");
     btn.innerHTML='<span aria-hidden="true">🎤</span><span class="t">اتكلم</span>';
     btn.onclick=function(){
-      if(st.speaking&&SYN){ try{SYN.cancel();}catch(e){} st.speaking=false; paint(); return; }
-      if(st.listening&&rec){ try{rec.stop();}catch(e){} return; }
+      unlock();
+      if(st.speaking&&SYN){ try{ SYN.cancel(); }catch(e){} st.speaking=false; paint(); return; }
+      if(st.listening&&rec){ try{ rec.stop(); }catch(e){} return; }
       startRec();
     };
+    snd.addEventListener("click",unlock,true);
     inp.appendChild(btn);
     if(chat){ for(var i=0;i<chat.children.length;i++) chat.children[i].setAttribute("data-voiced","1"); }
     watch(); paint();
