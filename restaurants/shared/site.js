@@ -31,12 +31,63 @@
     ".bub .icards.one .icard .desc{padding:4px 0 0;font-size:.72em;text-align:start}",
     ".bub .hint{font-size:.78em;opacity:.6;margin-top:8px}",
     "html body .pg .ac .cat .hl{outline:4px solid var(--p);outline-offset:3px;animation:hlz 1.5s ease 2}",
-    "@keyframes hlz{0%,100%{outline-color:var(--p)}50%{outline-color:#0000}}"
+    "@keyframes hlz{0%,100%{outline-color:var(--p)}50%{outline-color:#0000}}",
+    "#prcBtn{position:fixed;inset-inline-start:10px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:21;background:#fff;color:#222;border:1px solid #0002;border-radius:999px;padding:9px 14px;font:700 .9rem inherit;font-family:inherit;box-shadow:0 4px 14px #0003;cursor:pointer;display:none}",
+    "#prcBtn.on{display:block}",
+    "#prcPage{position:fixed;inset:0;z-index:30;background:var(--bg,#fff);color:var(--fg,#222);display:none;flex-direction:column}",
+    "#prcPage.on{display:flex}",
+    "#prcPage .prc-h{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 12px;background:var(--p,#222);color:#fff}",
+    "#prcPage .prc-h b{flex:1;font-size:1.1rem}",
+    "#prcPage .prc-h button{background:#fff;color:#222;border:0;border-radius:999px;padding:8px 14px;font:700 .9rem inherit;font-family:inherit;cursor:pointer}",
+    "#prcPage .prc-b{flex:1;overflow:auto;padding:12px 14px 120px}",
+    "#prcPage .prc-sec{margin:14px 0 6px;font-weight:800;color:var(--p,#222);font-size:1rem}",
+    "#prcPage .prc-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed #0002}",
+    "#prcPage .prc-row .nm{flex:1;min-width:0;font-size:.95rem;line-height:1.45;overflow-wrap:anywhere}",
+    "#prcPage .prc-row small{display:block;font-size:.72rem;opacity:.6;margin-top:2px}",
+    "#prcPage .prc-row input{width:86px;flex:0 0 86px;text-align:center;border:1px solid #0003;border-radius:10px;padding:8px 4px;background:#fff;color:#111;font:inherit}",
+    "#prcPage .prc-f{position:fixed;inset-inline:0;bottom:0;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg,#fff);border-top:1px solid #0002}",
+    "#prcPage .prc-f button{width:100%;background:var(--p,#222);color:#fff;border:0;border-radius:14px;padding:14px;font:800 1rem inherit;font-family:inherit;cursor:pointer}",
+    "#prcPage .prc-f p{margin:8px 0 0;text-align:center;font-size:.85rem;opacity:.75;min-height:1em}"
   ].join("\n");
   document.head.append(css);
 
   var norm = function (s) { return String(s || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[؟?.,،!]/g, " ").toLowerCase(); };
   var key = function (s) { return norm(s).replace(/[^a-z0-9\u0621-\u064a]+/g, ""); };
+  // ===== أسعار معدّلة من المخزن المركزي (Supabase) =====
+  // بتتقرا قبل ما الصفحة ترسم، فالسعر المعدّل بيظهر للزائر في المنيو والمساعد والسلة.
+  // لو المخزن وقع أو النت فصل، بترجع أسعار data.json عادي.
+  var SLUG = (location.pathname.match(/\/restaurants\/([a-z0-9-]+)\//) || [])[1] || "";
+  var PRICES_API = "https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/rest-prices";
+  var PRICES_URL = "https://vwscbifnzrntkmkzsnco.supabase.co/storage/v1/object/public/rest-prices/" + SLUG + ".json";
+  var PRICES = {};
+  var pricesReady = (SLUG ? fetch(PRICES_URL + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(null)).then(function (p) {
+    PRICES = (p && typeof p === "object" && !Array.isArray(p)) ? p : {};
+    return PRICES;
+  });
+  function applyPrices(D) {
+    if (!D || !D.sections) return D;
+    var ks = Object.keys(PRICES);
+    if (!ks.length) return D;
+    D.sections.forEach(function (s) { (s.items || []).forEach(function (i) { if (typeof i.orig !== "number") i.orig = i.price; var v = PRICES[i.name]; if (typeof v === "number" && v > 0) i.price = v; }); });
+    return D;
+  }
+  var ofetch = window.fetch;
+  window.fetch = function (u, o) {
+    try {
+      if (typeof u === "string" && /(^|\/)data\.json(\?|$)/.test(u)) {
+        return pricesReady.then(function () {
+          return ofetch.call(window, u, o).then(function (r) {
+            if (!r || !r.ok) return r;
+            return r.clone().json().then(function (D) {
+              return new Response(JSON.stringify(applyPrices(D)), { status: 200, headers: { "Content-Type": "application/json" } });
+            }).catch(function () { return r; });
+          });
+        });
+      }
+    } catch (e) { }
+    return ofetch.call(window, u, o);
+  };
+
   var items = [], secs = [], DATA = null, ready = fetch("data.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (D) {
     DATA = D;
     if (D && D.sections) D.sections.forEach(function (s) { (s.items || []).forEach(function (i) { items.push(i); secs.push(s.name || ""); }); });
@@ -361,5 +412,79 @@
       });
     }).observe(chat, { childList: true, subtree: true });
   }
+  // ===== صفحة تعديل الأسعار (من غير باسورد) =====
+  function prcMoney(v) { var n = Number(v); return isFinite(n) ? String(Math.round(n * 100) / 100) : ""; }
+  var prcBtn = null, prcPage = null;
+  function prcToggle() {
+    if (!prcBtn) return;
+    prcBtn.classList.toggle("on", SLUG && !location.hash);
+  }
+  function prcOpen() {
+    if (!prcPage) return;
+    var box = prcPage.querySelector(".prc-b");
+    box.textContent = "";
+    var msg = prcPage.querySelector(".prc-m");
+    msg.textContent = "";
+    if (!DATA || !DATA.sections) { box.textContent = "استنى الصفحة تحمّل الأول."; prcPage.classList.add("on"); return; }
+    DATA.sections.forEach(function (sec) {
+      var h = document.createElement("div"); h.className = "prc-sec"; h.textContent = sec.name || "";
+      box.append(h);
+      (sec.items || []).forEach(function (it) {
+        var row = document.createElement("div"); row.className = "prc-row";
+        var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = it.name;
+        var orig = (typeof it.orig === "number") ? it.orig : it.price;
+        var cur = (typeof PRICES[it.name] === "number") ? PRICES[it.name] : it.price;
+        var small = document.createElement("small"); small.textContent = "الأصلي: " + prcMoney(orig) + " ج"; nm.append(small);
+        var inp = document.createElement("input");
+        inp.type = "number"; inp.inputMode = "decimal"; inp.min = "0"; inp.step = "any"; inp.value = prcMoney(cur);
+        inp.setAttribute("data-name", it.name); inp.setAttribute("data-orig", String(orig));
+        row.append(nm, inp); box.append(row);
+      });
+    });
+    prcPage.classList.add("on");
+  }
+  function prcClose() { if (prcPage) prcPage.classList.remove("on"); }
+  async function prcSave() {
+    if (!prcPage) return;
+    var msg = prcPage.querySelector(".prc-m"), btn = prcPage.querySelector(".prc-s");
+    var map = {};
+    [].forEach.call(prcPage.querySelectorAll(".prc-b input"), function (inp) {
+      var name = inp.getAttribute("data-name"), orig = Number(inp.getAttribute("data-orig")), v = Number(inp.value);
+      if (!isFinite(v) || v <= 0) return;
+      if (Math.abs(v - orig) > 0.001) map[name] = Math.round(v * 100) / 100;
+    });
+    btn.disabled = true; msg.textContent = "بنحفظ…";
+    try {
+      var r = await fetch(PRICES_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "set", slug: SLUG, prices: map }) });
+      var j = await r.json().catch(function () { return null; });
+      if (j && j.ok) { msg.textContent = "اتحفظ. بنحدّث الصفحة…"; location.reload(); return; }
+      msg.textContent = "مش قادر أحفظ دلوقتي. جرّب تاني.";
+    } catch (e) {
+      msg.textContent = "مفيش اتصال. جرّب تاني.";
+    }
+    btn.disabled = false;
+  }
+  function prcInit() {
+    if (!SLUG) return;
+    prcBtn = document.createElement("button");
+    prcBtn.id = "prcBtn"; prcBtn.type = "button"; prcBtn.textContent = "⚙ الأسعار";
+    prcBtn.onclick = prcOpen;
+    prcPage = document.createElement("div"); prcPage.id = "prcPage";
+    var h = document.createElement("div"); h.className = "prc-h";
+    var t = document.createElement("b"); t.textContent = "أسعار الأصناف";
+    var x = document.createElement("button"); x.type = "button"; x.textContent = "إغلاق"; x.onclick = prcClose;
+    h.append(t, x);
+    var b = document.createElement("div"); b.className = "prc-b";
+    var f = document.createElement("div"); f.className = "prc-f";
+    var sv = document.createElement("button"); sv.type = "button"; sv.className = "prc-s"; sv.textContent = "حفظ الأسعار"; sv.onclick = prcSave;
+    var m = document.createElement("p"); m.className = "prc-m";
+    f.append(sv, m);
+    prcPage.append(h, b, f);
+    document.body.append(prcBtn, prcPage);
+    addEventListener("hashchange", prcToggle);
+    prcToggle();
+  }
+  ready.then(prcInit).catch(function () { });
+
   watch();
 })();
