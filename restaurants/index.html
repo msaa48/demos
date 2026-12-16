@@ -1,13 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المطاعم</title>
-<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px;background:#0f1a2b;color:#fff}a{display:block;padding:16px;margin:10px 0;border-radius:12px;background:#1c2b44;color:#fff;text-decoration:none;font-size:18px}
-#B{display:none;width:100%;box-sizing:border-box;margin:0 0 6px;padding:12px 16px;border:0;border-radius:12px;background:#2a3d59;color:#fff;font:inherit;font-size:16px;cursor:pointer}
-#L .r{display:flex;align-items:center;margin:10px 0;border-radius:12px;background:#1c2b44}
-#L .r a{flex:1;margin:0;background:none}
-#L .r.off a{opacity:.45;text-decoration:line-through}
-#L .r button{background:#31465f;color:#fff;border:0;border-radius:8px;padding:10px 12px;margin-inline-end:10px;font:inherit;font-size:15px;cursor:pointer}
-#L .r.off button{background:#2a6df4}</style></head><body>
+<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px;background:#0f1a2b;color:#fff}a{display:block;padding:16px;margin:10px 0;border-radius:12px;background:#1c2b44;color:#fff;text-decoration:none;font-size:18px}</style></head><body>
 <h1>المطاعم</h1>
-<button id="B"></button>
 <div id="L">
 <a href="demo/">مطعم المثال</a>
 <a href="apple-food/">أبل فوود Apple Food</a>
@@ -30,62 +23,5 @@
 <a href="qalaya/">القلاية Fryer</a>
 <a href="wesaya-15/">وصاية 15</a>
 </div>
-<script>
-(function () {
-  var API = "https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/rest-hide";
-  var box = document.getElementById("L"), top = document.getElementById("B");
-  var list = [], hidden = [], showAll = false, ready = false;
-
-  function draw() {
-    box.textContent = "";
-    list.forEach(function (c) {
-      var off = hidden.indexOf(c.slug) > -1;
-      if (off && !showAll) return;
-      var row = document.createElement("div"); row.className = "r" + (off ? " off" : "");
-      var a = document.createElement("a"); a.href = c.slug + "/"; a.textContent = c.name;
-      row.appendChild(a);
-      if (ready) {
-        var b = document.createElement("button"); b.textContent = off ? "إظهار" : "إخفاء";
-        b.onclick = function () { setHidden(c.slug, !off); };
-        row.appendChild(b);
-      }
-      box.appendChild(row);
-    });
-    top.style.display = ready ? "block" : "none";
-    top.textContent = showAll ? "إخفاء المخفي" : "عرض المخفي" + (hidden.length ? " (" + hidden.length + ")" : "");
-  }
-
-  function setHidden(slug, hide) {
-    var before = hidden.slice();
-    hidden = hidden.filter(function (s) { return s !== slug; });
-    if (hide) hidden.push(slug);
-    draw();
-    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "set", slug: slug, hidden: hide }) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (!j || !j.ok) throw new Error((j && j.error) || "ماحصلش حفظ");
-        if (Array.isArray(j.hidden)) { hidden = j.hidden; draw(); }
-      })
-      .catch(function (e) { hidden = before; draw(); alert("ماحصلش حفظ: " + (e.message || e)); });
-  }
-
-  top.onclick = function () { showAll = !showAll; draw(); };
-
-  var jget = function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
-  Promise.all([
-    jget("list.json"),
-    jget("hidden.json?t=" + Date.now()),
-    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"action":"ping"}' })
-      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-  ]).then(function (res) {
-    if (Array.isArray(res[0]) && res[0].length) list = res[0];
-    else list = [].slice.call(box.querySelectorAll("a")).map(function (a) { return { slug: a.getAttribute("href").replace(/\/$/, ""), name: a.textContent }; });
-    if (Array.isArray(res[1])) hidden = res[1].slice();
-    if (Array.isArray(res[0])) res[0].forEach(function (c) { if (c && c.hidden === true && hidden.indexOf(c.slug) < 0) hidden.push(c.slug); });
-    ready = !!(res[2] && res[2].ok);
-    draw();
-  });
-})();
-</script>
+<script src="https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/rest-hide?js=1"></script>
 </body></html>
