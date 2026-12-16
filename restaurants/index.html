@@ -1,1 +1,47 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المطاعم</title></head><body><script src="core/app.js" data-root="1"></script></body></html>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المطاعم</title>
+<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px;background:#0f1a2b;color:#fff}a{display:block;padding:16px;margin:10px 0;border-radius:12px;background:#1c2b44;color:#fff;text-decoration:none;font-size:18px}</style></head><body>
+<h1>المطاعم</h1>
+<div id="L">
+<a href="demo/">مطعم المثال</a>
+<a href="apple-food/">أبل فوود Apple Food</a>
+<a href="wesayt-tawfik/">وصاية توفيق</a>
+<a href="taza/">طازة</a>
+<a href="am-hassan/">أم حسن</a>
+<a href="planet-cafe/">كافيه و مطعم بلانيت</a>
+<a href="el-tekya/">التكية</a>
+<a href="qazeefa/">قذيفة</a>
+<a href="awyda/">عويضه الجمهورية</a>
+<a href="hekaya-sohag/">حكاية سوهاج</a>
+<a href="bazez-khales/">باظظ خالص</a>
+<a href="daga-sohag/">ضجة سوهاج</a>
+<a href="city-crepe/">سيتي كريب</a>
+<a href="tomaya/">تومية</a>
+<a href="koshary-gaha/">كشري جحا</a>
+<a href="hag-madbouly/">الحاج مدبولي</a>
+<a href="arabica/">ارابيكا</a>
+<a href="sheikh-ragab/">الشيخ رجب</a>
+<a href="qalaya/">القلاية Fryer</a>
+<a href="wesaya-15/">وصاية 15</a>
+</div>
+<script>
+(function () {
+  var box = document.getElementById("L");
+  var get = function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
+  var txt = function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; }); };
+  Promise.all([get("list.json"), txt("hidden.txt")]).then(function (res) {
+    var list = res[0];
+    if (!Array.isArray(list) || !list.length) return;
+    var off = {};
+    String(res[1] || "").split("\n").forEach(function (l) {
+      l = l.replace(/#.*/, "").trim().replace(/\/+$/, "");
+      if (l) off[l] = 1;
+    });
+    var show = list.filter(function (c) { return c && c.slug && !off[c.slug] && c.hidden !== true; });
+    box.textContent = "";
+    show.forEach(function (c) {
+      var a = document.createElement("a"); a.href = c.slug + "/"; a.textContent = c.name; box.appendChild(a);
+    });
+  }).catch(function () { /* التحميل فشل: القايمة المكتوبة فوق فضلت زي ما هي */ });
+})();
+</script>
+</body></html>
