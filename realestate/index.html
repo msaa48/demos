@@ -16,6 +16,7 @@
     list.forEach(function (c) {
       var a = document.createElement("a"); a.href = c.slug + "/"; a.textContent = c.name; box.appendChild(a);
     });
+    if (window.DEMO_HIDE) window.DEMO_HIDE.refresh();
   }
   function jget(u) { return fetch(u, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
   function nameOf(slug) {
@@ -44,4 +45,5 @@
   }).catch(function () { /* فشل الطلب: اللستة القديمة الأربعة فضلت زي ما هي */ });
 })();
 </script>
+<script src="https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/rest-hide?js=1"></script>
 </body></html>
