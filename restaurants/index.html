@@ -1,6 +1,19 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المطاعم</title>
-<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px;background:#0f1a2b;color:#fff}a{display:block;padding:16px;margin:10px 0;border-radius:12px;background:#1c2b44;color:#fff;text-decoration:none;font-size:18px}</style></head><body>
-<h1>المطاعم</h1>
+<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px;background:#0f1a2b;color:#fff}a{display:block;padding:16px;margin:10px 0;border-radius:12px;background:#1c2b44;color:#fff;text-decoration:none;font-size:18px}h1{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#L .r{display:flex;align-items:center;margin:10px 0;border-radius:12px;background:#1c2b44}
+#L .r a{flex:1;margin:0;background:none}
+#L .r.off a{opacity:.45;text-decoration:line-through}
+#L .r button{background:#31465f;color:#fff;border:0;border-radius:8px;padding:10px 12px;margin-inline-end:10px;font:inherit;font-size:15px;cursor:pointer}
+#L .r.off button{background:#2a6df4}
+#Q{display:none;background:#31465f;color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit;font-size:14px;margin-bottom:6px;cursor:pointer}
+.pin{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}
+.pin .b{background:#1c2b44;border-radius:14px;padding:18px;width:100%;max-width:320px;font-size:16px}
+.pin input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #3a4d6b;background:#0f1a2b;color:#fff;font:inherit;margin:10px 0}
+.pin .b button{background:#2a6df4;color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;margin-inline-end:8px;cursor:pointer}
+.pin .b .cx{background:#31465f}
+.pin .m{min-height:1.2em;margin:4px 0;color:#ffb4a8}</style></head><body>
+<h1 id="T">المطاعم</h1>
+<button id="Q">قفل</button>
 <div id="L">
 <a href="demo/">مطعم المثال</a>
 <a href="apple-food/">أبل فوود Apple Food</a>
@@ -25,23 +38,95 @@
 </div>
 <script>
 (function () {
-  var box = document.getElementById("L");
-  var get = function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
-  var txt = function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; }); };
-  Promise.all([get("list.json"), txt("hidden.txt")]).then(function (res) {
-    var list = res[0];
-    if (!Array.isArray(list) || !list.length) return;
-    var off = {};
-    String(res[1] || "").split("\n").forEach(function (l) {
-      l = l.replace(/#.*/, "").trim().replace(/\/+$/, "");
-      if (l) off[l] = 1;
-    });
-    var show = list.filter(function (c) { return c && c.slug && !off[c.slug] && c.hidden !== true; });
+  var API = "https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/hub-admin";
+  var HIDDEN = []; /*HIDDEN*/
+  var box = document.getElementById("L"), title = document.getElementById("T"), quit = document.getElementById("Q");
+  var list = [], admin = false, pin = "", src = null;
+
+  function get(u) { return fetch(u, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+  function isOff(slug) { return HIDDEN.indexOf(slug) > -1; }
+
+  function draw() {
     box.textContent = "";
-    show.forEach(function (c) {
-      var a = document.createElement("a"); a.href = c.slug + "/"; a.textContent = c.name; box.appendChild(a);
+    quit.style.display = admin ? "inline-block" : "none";
+    list.forEach(function (c) {
+      var off = isOff(c.slug);
+      if (!admin) {
+        if (off) return;
+        var a0 = document.createElement("a"); a0.href = c.slug + "/"; a0.textContent = c.name; box.appendChild(a0);
+        return;
+      }
+      var row = document.createElement("div"); row.className = "r" + (off ? " off" : "");
+      var a = document.createElement("a"); a.href = c.slug + "/"; a.textContent = c.name;
+      var b = document.createElement("button"); b.textContent = off ? "إظهار" : "إخفاء";
+      b.onclick = function () { toggle(c.slug); };
+      row.appendChild(a); row.appendChild(b); box.appendChild(row);
     });
-  }).catch(function () { /* التحميل فشل: القايمة المكتوبة فوق فضلت زي ما هي */ });
+  }
+
+  function publish(next) {
+    var load = src ? Promise.resolve(src) : fetch("index.html?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("مقدرتش أقرا الصفحة"); return r.text(); });
+    return load.then(function (text) {
+      if (text.indexOf("/*HIDDEN*/") < 0) throw new Error("الصفحة اتغيرت، حدّث الصفحة وجرّب تاني");
+      var out = text.replace(/var HIDDEN = \[[^\]]*\]; \/\*HIDDEN\*\//, "var HIDDEN = " + JSON.stringify(next) + "; /*HIDDEN*/");
+      return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: pin, action: "publish", files: [{ path: "restaurants/index.html", content: out }] }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.ok) throw new Error((j && j.error) || "ماحصلش حفظ");
+          src = out; HIDDEN = next; return 1;
+        });
+    });
+  }
+
+  function toggle(slug) {
+    var before = HIDDEN.slice();
+    var next = before.filter(function (s) { return s !== slug; });
+    if (next.length === before.length) next.push(slug);
+    HIDDEN = next; draw();
+    publish(next).catch(function (e) {
+      HIDDEN = before; draw();
+      alert("ماحصلش حفظ: " + (e.message || e));
+    });
+  }
+
+  function openPin() {
+    if (admin) { admin = false; pin = ""; draw(); return; }
+    var w = document.createElement("div"); w.className = "pin";
+    w.innerHTML = '<div class="b"><b>رقم الدخول</b><input type="password" autocomplete="off"><p class="m"></p><button class="ok">دخول</button><button class="cx">إلغاء</button></div>';
+    document.body.appendChild(w);
+    var inp = w.querySelector("input"), msg = w.querySelector(".m");
+    inp.focus();
+    w.querySelector(".cx").onclick = function () { w.remove(); };
+    w.querySelector(".ok").onclick = function () {
+      var v = inp.value; if (!v) return;
+      msg.textContent = "لحظة...";
+      fetch(API, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: v, action: "check" }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.ok) { pin = v; admin = true; w.remove(); draw(); }
+          else msg.textContent = (j && j.error) || "الرقم غلط";
+        })
+        .catch(function () { msg.textContent = "مفيش اتصال"; });
+    };
+    inp.onkeydown = function (e) { if (e.key === "Enter") w.querySelector(".ok").click(); };
+  }
+
+  var timer = 0;
+  function holdStart() { clearTimeout(timer); timer = setTimeout(openPin, 700); }
+  function holdEnd() { clearTimeout(timer); }
+  ["touchstart", "mousedown"].forEach(function (ev) { title.addEventListener(ev, holdStart, { passive: true }); });
+  ["touchend", "touchcancel", "touchmove", "mouseup", "mouseleave"].forEach(function (ev) { title.addEventListener(ev, holdEnd); });
+  title.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  quit.onclick = function () { admin = false; pin = ""; draw(); };
+
+  Promise.all([get("list.json")]).then(function (res) {
+    list = Array.isArray(res[0]) ? res[0] : [];
+    if (!list.length) return;
+    draw();
+  }).catch(function () { /* التحميل فشل: القايمة المكتوبة فوق فضلت زي ما هي وكل المطاعم ظاهرة */ });
 })();
 </script>
 </body></html>
