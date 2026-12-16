@@ -276,9 +276,10 @@
     [].forEach.call([].slice.call(bub.children), function (el) {
       if (el.nodeType !== 1 || el.children.length || el.classList.contains("row") || el.classList.contains("icards") || el.classList.contains("hint")) return;
       var t = (el.textContent || "").trim();
-      if (!t || /^[\u2022\-\s]*(.+?)\s*[:\uFF1A\-\u2013\u2014]\s*[0-9\u0660-\u0669]/.test(t)) return;
+      if (!t) return;
       var hits = pairsOf(t);
       if (!hits.length) return;
+      if (hits[0].at === 0 && /^[\s:،.\-–ج]*$/.test(t.slice(hits[hits.length - 1].end))) return;
       var nodes = [];
       var lead = t.slice(0, hits[0].at).replace(/[\s:،.\-–]+$/, "").trim();
       var tail = t.slice(hits[hits.length - 1].end).replace(/^\s*(?:ج\.?\s*م?|جنيه|EGP)(?![\u0621-\u064A])\s*/i, "").replace(/^[\s:،.\-–]+/, "").trim();
