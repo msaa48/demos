@@ -102,7 +102,7 @@
 
   post({ action: "ping" }).then(function (p) {
     v2 = !!(p && p.ok && p.v >= 2);
-    ready = v2 || type === "restaurants";
+    ready = !!(p && p.ok) && (v2 || type === "restaurants");
     if (v2) return post({ action: "list" });
     if (type !== "restaurants") return null;
     return fetch("hidden.json?t=" + Date.now(), { cache: "no-store" })
