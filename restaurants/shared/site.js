@@ -458,7 +458,7 @@
       var r = await fetch(PRICES_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "set", slug: SLUG, prices: map }) });
       var j = await r.json().catch(function () { return null; });
       if (j && j.ok) { msg.textContent = "اتحفظ. بنحدّث الصفحة…"; location.reload(); return; }
-      msg.textContent = "مش قادر أحفظ دلوقتي. جرّب تاني.";
+      msg.textContent = (r && !r.ok) ? "خدمة الحفظ مش متاحة دلوقتي. جرّب تاني بعد شوية." : "مش قادر أحفظ دلوقتي. جرّب تاني.";
     } catch (e) {
       msg.textContent = "مفيش اتصال. جرّب تاني.";
     }
