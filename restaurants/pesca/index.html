@@ -19,9 +19,41 @@ html body .pg .ac .cat .cd span{display:block;padding:3px 9px 10px;font-size:1re
 
 /* زرار الأسعار: كان أبيض على أبيض */
 html body #prcBtn{color:#3a2318!important;background:#fff!important;border:1px solid #0003!important;font-size:.85rem!important}
-/* فهرس الأقسام: يلف على سطور بدل ما يتقطع من الشمال */
-html body main.d .tabs{flex-wrap:wrap!important;position:static!important;overflow:visible!important;padding:8px 10px!important;gap:6px!important;background:transparent!important;scrollbar-width:none}
+/* فهرس الأقسام: يتفتح ويتقفل، ويلف على سطور بدل ما يتقطع من الشمال */
+html body .tabsFold{display:block;width:calc(100% - 24px);margin:10px auto 2px;padding:11px 12px;border:1px solid #0002;border-radius:14px;background:#fff;color:#5b3524;font:800 .92rem inherit;font-family:inherit;cursor:pointer;text-align:center}
+html body main.d .tabs{display:none;flex-wrap:wrap!important;position:static!important;overflow:visible!important;padding:10px 12px!important;gap:6px!important;background:transparent!important;scrollbar-width:none}
+html body main.d .tabs.open{display:flex}
 html body main.d .tabs::-webkit-scrollbar{display:none}
-html body main.d .tabs button{font-size:.76rem!important;padding:7px 10px!important;line-height:1.2!important;border-radius:999px}
+html body main.d .tabs button{font-size:.78rem!important;padding:8px 11px!important;line-height:1.2!important;border-radius:999px}
+
+/* زرار الأسعار: كان أبيض على أبيض */
+html body #prcBtn{color:#3a2318!important;background:#fff!important;border:1px solid #0003!important;font-size:.85rem!important}
+/* فهرس الأقسام: يتفتح ويتقفل، ويلف على سطور بدل ما يتقطع من الشمال */
+html body .tabsFold{display:block;width:calc(100% - 24px);margin:10px auto 2px;padding:11px 12px;border:1px solid #0002;border-radius:14px;background:#fff;color:#5b3524;font:800 .92rem inherit;font-family:inherit;cursor:pointer;text-align:center}
+html body main.d .tabs{display:none;flex-wrap:wrap!important;position:static!important;overflow:visible!important;padding:10px 12px!important;gap:6px!important;background:transparent!important;scrollbar-width:none}
+html body main.d .tabs.open{display:flex}
+html body main.d .tabs::-webkit-scrollbar{display:none}
+html body main.d .tabs button{font-size:.78rem!important;padding:8px 11px!important;line-height:1.2!important;border-radius:999px}
 </style></head><body><script src="../shared/site.js?v=18"></script><script src="../core/app.js"></script>
+<script>
+(function(){
+ var tries=0;
+ function init(){
+  var t=document.querySelector("main.d .tabs");
+  if(!t){ if(++tries<80) setTimeout(init,250); return; }
+  if(t.getAttribute("data-fold")) return;
+  t.setAttribute("data-fold","1");
+  var n=t.children.length;
+  var b=document.createElement("button");
+  b.type="button"; b.className="tabsFold";
+  b.textContent="الأقسام ("+n+") ▾";
+  b.onclick=function(){
+   var open=t.classList.toggle("open");
+   b.textContent=open?("إخفاء الأقسام ▴"):("الأقسام ("+n+") ▾");
+  };
+  t.parentNode.insertBefore(b,t);
+ }
+ init();
+})();
+</script>
 </body></html>
