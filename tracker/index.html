@@ -95,7 +95,7 @@ function csvUrl(u){
   let m=u.match(/\/spreadsheets\/d\/e\/([\w-]+)/);
   if(m) return `https://docs.google.com/spreadsheets/d/e/${m[1]}/pub?output=csv${g}`;
   m=u.match(/\/spreadsheets\/d\/([\w-]+)/);
-  if(m) return `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv${g}`;
+  if(m) return `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv&headers=0${g}`;
   throw new Error("NOTGOOGLE");
 }
 function parseCSV(t){
@@ -117,7 +117,10 @@ function parseDate(s){
   const t=new Date(y,mo-1,d); return t.getFullYear()===y&&t.getMonth()===mo-1&&t.getDate()===d?t:null;
 }
 function analyse(rows){
-  const head=rows[0].map(h=>h.trim()), n=head.length, H=head.map(norm);
+  // صف أسماء الحقول = أول صف (من أول ٦) فيه «اسم النشاط». أي صف فوقه (زي صف المراحل) بيتشال.
+  let hi=rows.slice(0,6).findIndex(r=>r.some(c=>norm(c).replace(/[؟?]/g,"")==="اسم النشاط"));
+  if(hi<0) hi=0;
+  let body=rows.slice(hi+1); const head=rows[hi].map(h=>h.trim()), n=head.length, H=head.map(norm);
   const find=(...f)=>{for(const p of f){const i=H.findIndex(h=>p(h));if(i>=0)return i}return -1};
   const ci={
     name:Math.max(0,find(h=>h.includes("اسم")&&h.includes("نشاط"),h=>h==="الاسم"||h==="اسم",h=>h.includes("اسم"),h=>h.includes("نشاط"))),
@@ -128,7 +131,10 @@ function analyse(rows){
   };
   let last=0; const gi=H.map((h,i)=>{ if(i===ci.name) return (last=0); const ex=GROUPS.findIndex(G=>G.c.some(c=>norm(c).replace(/[؟?]/g,"")===h.replace(/[؟?]/g,""))); const g=ex>=0?ex:GROUPS.findIndex(G=>G.k.some(k=>h.includes(k))); if(g>=0)last=g; return last; });
   const order=[ci.name]; for(let g=0;g<GROUPS.length;g++) for(let i=0;i<n;i++) if(i!==ci.name&&gi[i]===g) order.push(i);
-  return {head,rows:rows.slice(1).map(r=>head.map((_,i)=>(r[i]||"").trim())),ci,order,gi};
+  // صفوف التسميات (زي صف المراحل) اللي تحت صف الأسماء بتتشال: اسمها اسم مجموعة، أو من غير منطقة وحالة وميعاد
+  const grp=new Set(GROUPS.map(g=>norm(g.n))), lab=r=>grp.has(norm(r[ci.name]))||(![ci.area,ci.status,ci.date].some(i=>i>=0&&(r[i]||"").trim())&&r.filter(c=>c.trim()).length<=8);
+  while(body.length&&lab(body[0])) body.shift();
+  return {head,rows:body.map(r=>head.map((_,i)=>(r[i]||"").trim())).filter(r=>r[ci.name]),ci,order,gi};
 }
 function setMsg(t,ok,retry){const m=$("#msg");m.className=t?"on"+(ok?" ok":""):"";m.innerHTML=esc(t)+(retry?'<br><button class="btn" id="rt">جرّب تاني</button>':"");if(retry)$("#rt").onclick=load}
 function why(e,hasCache){
