@@ -69,13 +69,15 @@ a{color:#2f6b5e}
 // لينك الشيت الافتراضي. لو سبته فاضي هتكتبه من زرار «رابط الشيت» فوق.
 const DEFAULT_SHEET_URL = "";
 // حالات ما بتتحسبش في «المستحق النهاردة» (اكتبها زي ما هي في الشيت). مثال: ["مرفوض","مغلق"]
-const DONE_STATUSES = [];
-// تجميع الأعمدة: كل عمود بيدخل أول مجموعة فيها كلمة من اسمه. اللي ملوش كلمة بيمشي مع العمود اللي قبله.
+const DONE_STATUSES = ["رفض"];
+// عمود «سبب الرفض»: أي صف مكتوب فيه سبب بيتشال من «المستحق النهاردة» حتى لو حالته «رد».
+const REASON_COL = "سبب الرفض";
+// تجميع الأعمدة بأسمائها بالظبط زي ما في الشيت (c). أي عمود جديد ملوش اسم هنا بيتجمّع بكلمات (k) أو بيمشي مع اللي قبله.
 const GROUPS = [
-  {n:"بيانات النشاط", k:["اسم","نشاط","نوع","منطقه","عنوان","حاله","مجال","تصنيف","صاحب","مالك","مدينه","فرع"]},
-  {n:"التواصل", k:["تليفون","موبايل","جوال","واتس","رقم","هاتف","ايميل","بريد","تواصل","متابعه","ميعاد","موعد","اتصال","مكالمه","رد"]},
-  {n:"العرض", k:["عرض","سعر","ديمو","باقه","مقترح","اشتراك","خصم","تكلفه","عربون"]},
-  {n:"المحتوى والمصدر", k:["محتوى","مصدر","لينك","رابط","صفحه","فيس","انستا","موقع","ملاحظ","تيك","خريطه","جوجل"]}
+  {n:"بيانات النشاط", c:["اسم النشاط","فئة النشاط","المنطقة","رقم تواصل","رقم واتساب","لينك واتساب","خط ساخن","صفحة فيسبوك","صفحة انستجرام","صفحة تيك توك","موقع إلكتروني","رقم مدير النشاط","صفة مدير النشاط","رقم صاحب النشاط"], k:["اسم","نشاط","نوع","منطقه","عنوان","صاحب","مدير"]},
+  {n:"التواصل", c:["هل تم التواصل؟","حالة التواصل","مين رد","تاريخ آخر تواصل","ميعاد المتابعة"], k:["تواصل","متابعه","ميعاد","موعد","رد"]},
+  {n:"العرض", c:["الخدمة المعروضة","السعر","سبب الرفض"], k:["عرض","سعر","باقه","رفض"]},
+  {n:"المحتوى والمصدر", c:["لينك خرائط جوجل","تقييم جوجل وعدد المراجعات","آخر بوست فيسبوك","عدد المتابعين","منيو وأسعار على فيسبوك","صور حقيقية وفين","مصدر الرقم","ملاحظات"], k:["محتوى","مصدر","خرائط","بوست","ملاحظ"]}
 ];
 /* ================================================================= */
 const $=s=>document.querySelector(s), LS=window.localStorage;
@@ -119,11 +121,12 @@ function analyse(rows){
   const find=(...f)=>{for(const p of f){const i=H.findIndex(h=>p(h));if(i>=0)return i}return -1};
   const ci={
     name:Math.max(0,find(h=>h.includes("اسم")&&h.includes("نشاط"),h=>h==="الاسم"||h==="اسم",h=>h.includes("اسم"),h=>h.includes("نشاط"))),
-    status:find(h=>h==="الحاله"||h==="حاله",h=>h.includes("حاله")),
+    status:find(h=>h==="حاله التواصل",h=>h==="الحاله"||h==="حاله",h=>h.includes("حاله")),
     area:find(h=>h==="المنطقه"||h==="منطقه",h=>h.includes("منطقه")),
+    reason:find(h=>h===norm(REASON_COL)),
     date:find(h=>h.includes("متابعه")&&/(ميعاد|موعد|تاريخ|يوم)/.test(h),h=>/(ميعاد|موعد)/.test(h),h=>h.includes("متابعه"))
   };
-  let last=0; const gi=H.map((h,i)=>{ if(i===ci.name) return (last=0); const g=GROUPS.findIndex(G=>G.k.some(k=>h.includes(k))); if(g>=0)last=g; return last; });
+  let last=0; const gi=H.map((h,i)=>{ if(i===ci.name) return (last=0); const ex=GROUPS.findIndex(G=>G.c.some(c=>norm(c).replace(/[؟?]/g,"")===h.replace(/[؟?]/g,""))); const g=ex>=0?ex:GROUPS.findIndex(G=>G.k.some(k=>h.includes(k))); if(g>=0)last=g; return last; });
   const order=[ci.name]; for(let g=0;g<GROUPS.length;g++) for(let i=0;i<n;i++) if(i!==ci.name&&gi[i]===g) order.push(i);
   return {head,rows:rows.slice(1).map(r=>head.map((_,i)=>(r[i]||"").trim())),ci,order,gi};
 }
@@ -182,7 +185,7 @@ function render(){
   let all=S.rows.map((r,idx)=>({r,idx,d:date>=0?parseDate(r[date]):null}));
   all=all.filter(x=>(!q||norm(x.r[name]).includes(q))&&(!fs||x.r[status]===fs)&&(!fa||x.r[area]===fa));
   const done=new Set(DONE_STATUSES.map(norm));
-  let due=all.filter(x=>x.d&&x.d<=T&&!(status>=0&&done.has(norm(x.r[status])))).sort((a,b)=>a.d-b.d||a.idx-b.idx);
+  let due=all.filter(x=>x.d&&x.d<=T&&!(status>=0&&done.has(norm(x.r[status])))&&!(S.ci.reason>=0&&x.r[S.ci.reason])).sort((a,b)=>a.d-b.d||a.idx-b.idx);
   const bad=date>=0?all.filter(x=>!x.d&&x.r[date]).length:0;
   counts(all.length,due.length);
   const rows=tab?due:all, extra=tab?1:0;
