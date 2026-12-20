@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بورتريه ناطق</title>
+<style>
+:root{--bg:#0f1115;--card:#1a1d24;--tx:#eceff4;--mut:#8b93a1;--ac:#4f8cff;--bd:#2a2f3a}
+@media(prefers-color-scheme:light){:root{--bg:#f4f5f7;--card:#fff;--tx:#14171c;--mut:#5d6573;--bd:#dfe3ea}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif}
+main{padding:12px;max-width:640px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+input,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:10px;font:inherit;margin:4px 0 8px}
+button{width:100%;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:12px;font:inherit;margin:4px 0}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}button:disabled{opacity:.5}
+canvas,video{width:100%;border-radius:12px;background:#000;display:block;margin-bottom:12px}
+#msg{color:var(--mut);min-height:22px}.mut{color:var(--mut);font-size:14px}
+textarea.c{direction:ltr;font:12px monospace;min-height:120px}
+</style></head><body><main>
+<h3>بورتريه ناطق</h3>
+<div class="card">
+ <span class="mut">صورتك (وش أمامي واضح، إضاءة كويسة)</span><input type="file" id="img" accept="image/*">
+ <span class="mut">الصوت (حتى دقيقة)</span><input type="file" id="aud" accept="audio/*">
+ <button id="an" class="p">١) حلّل الصوت وضع خطة التعابير</button>
+ <button id="pl">٢) شغّل وسجّل الفيديو</button>
+ <div id="msg"></div>
+</div>
+<canvas id="cv" width="540" height="540"></canvas>
+<video id="out" controls playsinline style="display:none"></video>
+<div class="card"><b>الخطة (تقدر تعدّلها)</b>
+ <textarea id="plan" class="c" placeholder='{"segments":[{"start":0,"end":3,"emotion":"happy","intensity":0.8}]}'></textarea>
+ <span class="mut">المشاعر: neutral, happy, sad, angry, surprised, thinking</span></div>
+<div class="card"><b>إعداد Supabase</b>
+ <input id="url" dir="ltr" placeholder="https://xxxx.supabase.co"><input id="key" dir="ltr" placeholder="anon key">
+ <button id="sv">حفظ</button>
+ <details><summary class="mut">كود الدالة plan (انشرها في Edge Functions باسم plan، وتستخدم GEMINI_API_KEY)</summary>
+<textarea id="fn" class="c" readonly>import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type","Content-Type":"application/json"};
+const J=(o:unknown,s=200)=>new Response(JSON.stringify(o),{status:s,headers:cors});
+const P=`Transcribe this audio (Arabic dialects allowed). Split into segments of 2-6 seconds. For each: start,end (seconds), text, emotion (one of neutral,happy,sad,angry,surprised,thinking) chosen from meaning and tone, intensity 0-1. Return JSON only: {"transcript":"...","segments":[{"start":0,"end":3,"text":"...","emotion":"happy","intensity":0.8}]}`;
+Deno.serve(async(req)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
+ try{
+  const {audio_b64,mime="audio/mpeg"}=await req.json();
+  if(!audio_b64||audio_b64.length>15e6)throw new Error("ملف الصوت كبير");
+  const ip=(req.headers.get("x-forwarded-for")||"x").split(",")[0].trim();
+  const day=new Date().toISOString().slice(0,10);
+  const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const {data}=await db.from("usage").select("n").eq("ip",ip).eq("day",day).maybeSingle();
+  const n=(data?.n??0)+1;
+  if(n>Number(Deno.env.get("DAILY_LIMIT")??20))return J({error:"وصلت للحد اليومي"},429);
+  await db.from("usage").upsert({ip,day,n});
+  const m=Deno.env.get("GEMINI_MODEL")??"gemini-2.5-flash";
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${Deno.env.get("GEMINI_API_KEY")}`,{method:"POST",headers:{"content-type":"application/json"},
+   body:JSON.stringify({contents:[{role:"user",parts:[{inline_data:{mime_type:mime,data:audio_b64}},{text:P}]}],generationConfig:{responseMimeType:"application/json"}})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message??"gemini error");
+  const t=j.candidates?.[0]?.content?.parts?.map((p:any)=>p.text??"").join("")??"{}";
+  return J(JSON.parse(t.replace(/^```(?:json)?\s*/i,"").replace(/```\s*$/,"")));
+ }catch(e){return J({error:String((e as Error).message??e)},400)}
+});</textarea></details></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script type="module">
+import {FaceLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+const $=s=>document.querySelector(s),msg=t=>$('#msg').textContent=t;
+const S={g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+$('#url').value=S.g('url')||'https://pcvjfbhjjtihppcmrvhk.supabase.co';$('#key').value=S.g('key')||'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBjdmpmYmhqanRpaHBwY21ydmhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyOTc3ODUsImV4cCI6MjEwMzg3Mzc4NX0.-VgS-hh4lm3aV48BgDCU4Sponw3_P38qcYAljOqSgqM';
+$('#sv').onclick=()=>{S.s('url',$('#url').value.trim());S.s('key',$('#key').value.trim());msg('اتحفظ ✓')};
+const cv=$('#cv'),ctx=cv.getContext('2d'),fx=document.createElement('canvas'),fc=fx.getContext('2d'),src=document.createElement('canvas'),sc=src.getContext('2d');
+let P0=null,tris=null,W=540,H=540,fh=1,landmarker=null;
+const BROW=[70,63,105,66,107,55,65,52,53,46,336,296,334,293,300,285,295,282,283,276],INNER=[107,55,66,336,285,296];
+const LU=[159,158,160,386,385,387],LL=[145,153,144,374,380,373];
+const EMO={neutral:[0,0,0,0],happy:[.9,.2,0,0],sad:[-.7,0,.8,0],angry:[-.3,-.6,-.9,0],surprised:[.1,1,.2,.35],thinking:[0,.3,.3,0]};
+const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+async function loadFace(file){
+  const im=new Image();im.src=URL.createObjectURL(file);await im.decode();
+  W=540;H=Math.min(720,Math.round(540*im.naturalHeight/im.naturalWidth));
+  [cv,fx,src].forEach(c=>{c.width=W;c.height=H});sc.drawImage(im,0,0,W,H);
+  if(!landmarker){const fs=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    landmarker=await FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"},runningMode:"IMAGE",numFaces:1})}
+  const r=landmarker.detect(src);if(!r.faceLandmarks.length)throw new Error('مفيش وش واضح في الصورة');
+  const pts=r.faceLandmarks[0].map(p=>[p.x*W,p.y*H]).slice(0,478);
+  for(let i=0;i<=4;i++){pts.push([W*i/4,0],[W*i/4,H]);if(i>0&&i<4)pts.push([0,H*i/4],[W,H*i/4])}
+  P0=pts;tris=d3.Delaunay.from(pts).triangles;fh=d(pts[10],pts[152]);
+  ctx.drawImage(src,0,0);
+}
+function warp(p){ // p: params {jaw,smile,brow,browIn,blink}
+  const q=P0.map(a=>a.slice()),mx=(P0[13][0]+P0[14][0])/2,my=(P0[13][1]+P0[14][1])/2;
+  for(let i=0;i<478;i++){const [x,y]=P0[i];
+    if(y>my){const w=Math.min(1,.6+(y-my)/(.1*fh))*Math.exp(-(((x-mx)/(.45*fh))**2));q[i][1]+=p.jaw*.12*fh*w}
+  }
+  for(const c of [61,291]){const s=Math.sign(P0[c][0]-mx);
+    for(let i=0;i<478;i++){const w=Math.exp(-((d(P0[i],P0[c])/(.1*fh))**2));if(w<.02)continue;q[i][1]-=p.smile*.03*fh*w;q[i][0]+=s*p.smile*.012*fh*w}}
+  for(const i of BROW)q[i][1]-=p.brow*.03*fh;
+  for(const i of INNER)q[i][1]-=p.browIn*.03*fh;
+  LU.forEach((u,k)=>{q[u][1]+=p.blink*(P0[LL[k]][1]-P0[u][1])*.9});
+  return q;
+}
+function draw(q,p,tilt){
+  fc.setTransform(1,0,0,1,0,0);fc.drawImage(src,0,0);
+  for(let t=0;t<tris.length;t+=3){const a=tris[t],b=tris[t+1],c=tris[t+2];if(a>477&&b>477&&c>477)continue;
+    const s0=P0[a],s1=P0[b],s2=P0[c],d0=q[a],d1=q[b],d2=q[c];
+    const x1=s1[0]-s0[0],y1=s1[1]-s0[1],x2=s2[0]-s0[0],y2=s2[1]-s0[1],det=x1*y2-y1*x2;if(Math.abs(det)<1e-6)continue;
+    const A=((d1[0]-d0[0])*y2-y1*(d2[0]-d0[0]))/det,C=(x1*(d2[0]-d0[0])-(d1[0]-d0[0])*x2)/det,
+          B=((d1[1]-d0[1])*y2-y1*(d2[1]-d0[1]))/det,D=(x1*(d2[1]-d0[1])-(d1[1]-d0[1])*x2)/det;
+    const E=d0[0]-A*s0[0]-C*s0[1],F=d0[1]-B*s0[0]-D*s0[1];
+    fc.save();fc.setTransform(1,0,0,1,0,0);fc.beginPath();fc.moveTo(d0[0],d0[1]);fc.lineTo(d1[0],d1[1]);fc.lineTo(d2[0],d2[1]);fc.closePath();fc.clip();
+    fc.setTransform(A,B,C,D,E,F);
+    const bx=Math.min(s0[0],s1[0],s2[0])-2,by=Math.min(s0[1],s1[1],s2[1])-2,bw=Math.max(s0[0],s1[0],s2[0])-bx+2,bh=Math.max(s0[1],s1[1],s2[1])-by+2;
+    fc.drawImage(src,bx,by,bw,bh,bx,by,bw,bh);fc.restore()}
+  const gap=q[14][1]-q[13][1];
+  if(gap>2){fc.setTransform(1,0,0,1,0,0);fc.fillStyle='#3a0f14';fc.beginPath();
+    fc.ellipse((q[13][0]+q[14][0])/2,(q[13][1]+q[14][1])/2,d(q[78],q[308])*.42,gap*.5,0,0,7);fc.fill()}
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
+  ctx.translate(W/2,H/2);ctx.rotate(tilt);ctx.translate(-W/2,-H/2);ctx.drawImage(fx,0,0);
+}
+$('#img').onchange=async e=>{try{msg('جارٍ قراءة الوش…');await loadFace(e.target.files[0]);msg('الوش جاهز ✓')}catch(x){msg('خطأ: '+x.message)}};
+$('#an').onclick=async()=>{
+  const f=$('#aud').files[0],url=$('#url').value.trim(),key=$('#key').value.trim();if(!f)return msg('اختار ملف صوت');if(!url||!key)return msg('أدخل بيانات Supabase');
+  msg('جارٍ التحليل…');
+  try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+    const r=await fetch(url.replace(/\/$/,'')+'/functions/v1/plan',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:'Bearer '+key},body:JSON.stringify({audio_b64:b64,mime:f.type||'audio/mpeg'})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
+    $('#plan').value=JSON.stringify(j,null,1);msg('الخطة جاهزة ✓ راجعها ثم شغّل')}catch(e){msg('خطأ: '+e.message)}
+};
+$('#pl').onclick=async()=>{
+  if(!P0)return msg('ارفع الصورة الأول');const f=$('#aud').files[0];if(!f)return msg('اختار ملف صوت');
+  let segs=[];try{segs=JSON.parse($('#plan').value||'{}').segments||[]}catch(e){return msg('الخطة مش JSON صحيح')}
+  $('#pl').disabled=true;msg('التسجيل شغال… سيب الشاشة مفتوحة');
+  const ac=new AudioContext(),buf=await ac.decodeAudioData(await f.arrayBuffer());
+  const sr=ac.createBufferSource();sr.buffer=buf;const an=ac.createAnalyser();an.fftSize=512;
+  const dest=ac.createMediaStreamDestination();sr.connect(an);an.connect(dest);an.connect(ac.destination);
+  const stream=new MediaStream([...cv.captureStream(24).getVideoTracks(),...dest.stream.getAudioTracks()]);
+  const mime=['video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:4e6}:{}),ch=[];rec.ondataavailable=e=>ch.push(e.data);
+  const cur={jaw:0,smile:0,brow:0,browIn:0,blink:0};let nextBlink=2,done=false;const td=new Uint8Array(an.fftSize);
+  rec.onstop=()=>{const v=$('#out');v.src=URL.createObjectURL(new Blob(ch,{type:rec.mimeType}));v.style.display='block';$('#pl').disabled=false;msg('الفيديو جاهز ✓ (اضغط مطوّلًا للحفظ)')};
+  sr.onended=()=>{done=true;setTimeout(()=>rec.stop(),400)};
+  rec.start();sr.start();const t0=ac.currentTime;
+  (function loop(){if(done&&rec.state==='inactive')return;
+    const t=ac.currentTime-t0;an.getByteTimeDomainData(td);
+    let s=0;for(const v of td)s+=((v-128)/128)**2;const amp=Math.min(1,Math.max(0,(Math.sqrt(s/td.length)-.02)*6));
+    const sg=segs.find(x=>t>=x.start&&t<x.end),e=EMO[sg?.emotion]||EMO.neutral,k=sg?.intensity??.6;
+    const tg={jaw:Math.min(1,amp*.9+e[3]*k),smile:e[0]*k,brow:e[1]*k,browIn:e[2]*k};
+    for(const n in tg)cur[n]+=(tg[n]-cur[n])*(n==='jaw'?.5:.1);
+    if(t>nextBlink){cur.blink=1;if(t>nextBlink+.15){cur.blink=0;nextBlink=t+2+Math.random()*3}}
+    const q=warp(cur);draw(q,cur,Math.sin(t*1.3)*.012);requestAnimationFrame(loop)})();
+};
+</script></body></html>
