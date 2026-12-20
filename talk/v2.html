@@ -15,20 +15,22 @@ canvas,video{width:100%;border-radius:12px;background:#000;display:block;margin-
 #msg{color:var(--mut);min-height:22px}.mut{color:var(--mut);font-size:14px}
 textarea.c{direction:ltr;font:12px monospace;min-height:120px}
 </style></head><body><main>
-<h3>بورتريه ناطق v2 (رندر أبطأ وأجود)</h3>
+<h3>بورتريه ناطق v2</h3>
 <div class="card">
  <span class="mut">صورتك (وش أمامي واضح، إضاءة كويسة)</span><input type="file" id="img" accept="image/*">
  <span class="mut">الصوت (حتى دقيقة)</span><input type="file" id="aud" accept="audio/*">
+ <span class="mut">الدقة (الأعلى أبطأ)</span><select id="res" style="width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:10px;margin:4px 0 8px;font:inherit"><option value="540">540 — سريع ومضمون</option><option value="720">720 — أعلى جودة</option></select>
  <button id="an" class="p">١) حلّل الصوت وضع خطة التعابير</button>
  <button id="pl">٢) ارندر الفيديو (بياخد دقايق، سيب الشاشة مفتوحة)</button>
  <div id="msg"></div>
  <div style="height:16px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;overflow:hidden;margin:8px 0"><div id="bar" style="height:100%;width:0;background:var(--ac);transition:width .15s"></div></div>
  <div id="pct" style="font-size:32px;font-weight:700;text-align:center;direction:ltr">0%</div>
- <pre id="log" class="mut" style="white-space:pre-wrap;max-height:180px;overflow:auto;font:12px monospace;margin:6px 0 0;direction:ltr;text-align:left"></pre>
+ <pre id="log" class="mut" style="white-space:pre-wrap;max-height:200px;overflow:auto;font:12px monospace;margin:6px 0 0;direction:ltr;text-align:left"></pre>
 </div>
-<canvas id="cv" width="720" height="720"></canvas>
+<canvas id="cv" width="540" height="720"></canvas>
 <video id="out" controls playsinline style="display:none"></video>
-<a id="dl" class="mut" style="display:none;margin-bottom:12px;text-align:center">⬇ تحميل الفيديو</a>
+<a id="dl" class="p" style="display:none;margin-bottom:12px;text-align:center;padding:12px;border-radius:8px;background:var(--ac);color:#fff;text-decoration:none">⬇ تحميل الفيديو</a>
+<button id="sh" style="display:none">مشاركة / حفظ في المعرض</button>
 <div class="card"><b>الخطة (تقدر تعدّلها)</b>
  <textarea id="plan" class="c" placeholder='{"segments":[{"start":0,"end":3,"emotion":"happy","intensity":0.8}]}'></textarea>
  <span class="mut">المشاعر: neutral, happy, sad, angry, surprised, thinking</span></div>
@@ -63,7 +65,7 @@ Deno.serve(async(req)=>{
 </main>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script type="module">
-import {FaceLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+import {FaceLandmarker,ImageSegmenter,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 const $=s=>document.querySelector(s);let T0=performance.now();
 function log(t){const l=$('#log');l.textContent+=`[${((performance.now()-T0)/1000).toFixed(1)}s] ${t}\n`;l.scrollTop=l.scrollHeight}
 const msg=t=>{$('#msg').textContent=t;log(t)};
@@ -71,32 +73,118 @@ function prog(p,t){p=Math.max(0,Math.min(100,p));$('#bar').style.width=p+'%';$('
 const S={g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 $('#url').value=S.g('url')||'https://pcvjfbhjjtihppcmrvhk.supabase.co';$('#key').value=S.g('key')||'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBjdmpmYmhqanRpaHBwY21ydmhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyOTc3ODUsImV4cCI6MjEwMzg3Mzc4NX0.-VgS-hh4lm3aV48BgDCU4Sponw3_P38qcYAljOqSgqM';
 $('#sv').onclick=()=>{S.s('url',$('#url').value.trim());S.s('key',$('#key').value.trim());msg('اتحفظ ✓')};
-const FPS=30,OUTW=720;
-const cv=$('#cv'),ctx=cv.getContext('2d'),fx=document.createElement('canvas'),fc=fx.getContext('2d'),src=document.createElement('canvas'),sc=src.getContext('2d');
-let P0=null,tris=null,W=OUTW,H=OUTW,fh=1,landmarker=null;
+const FPS=30,WASM="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm",
+  FACE_MODEL="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+  SEG_MODEL="https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
+const cv=$('#cv'),ctx=cv.getContext('2d'),fx=document.createElement('canvas'),fc=fx.getContext('2d'),src=document.createElement('canvas'),sc=src.getContext('2d'),
+  srcP=document.createElement('canvas'),spc=srcP.getContext('2d'),bgC=document.createElement('canvas');
+let MC=[0,0],MU=[1,0],MN=[0,1],P0=null,Z=null,PV=null,PF=1,tris=null,W=540,H=540,fh=1,fileset=null,landmarker=null,segmenter=null,hasSeg=false,srcW=src,POSE=null;
 const BROW=[70,63,105,66,107,55,65,52,53,46,336,296,334,293,300,285,295,282,283,276],INNER=[107,55,66,336,285,296];
 const LU=[159,158,160,386,385,387],LL=[145,153,144,374,380,373];
 const IU=[78,191,80,81,82,13,312,311,310,415,308],IL=[308,324,318,402,317,14,87,178,88,95];
+const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
 const EMO={neutral:[0,0,0,0],happy:[.9,.2,0,0],sad:[-.7,0,.8,0],angry:[-.3,-.6,-.9,0],surprised:[.1,1,.2,.35],thinking:[0,.3,.3,0]};
+const EHEAD={neutral:[0,0,0],happy:[0,-.012,.03],sad:[0,.05,-.02],angry:[0,.03,0],surprised:[0,-.05,0],thinking:[.07,-.02,.03]}; // yaw,pitch,roll (راديان)
 const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const tick=()=>new Promise(r=>setTimeout(r,0));
+const deg=r=>(r*180/Math.PI).toFixed(1)+'°';
 
-/* ---------- تحميل الوش ---------- */
-async function loadFace(file){
-  const im=new Image();im.src=URL.createObjectURL(file);await im.decode();
-  W=OUTW;H=Math.min(960,Math.round(OUTW*im.naturalHeight/im.naturalWidth));H-=H%2;
-  [cv,fx,src].forEach(c=>{c.width=W;c.height=H});sc.imageSmoothingQuality='high';sc.drawImage(im,0,0,W,H);
-  if(!landmarker){const fs=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-    landmarker=await FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"},runningMode:"IMAGE",numFaces:1})}
+/* ---------- كشف الوش + فصل الشخص عن الخلفية ---------- */
+async function realDetect(){
+  if(!fileset)fileset=await FilesetResolver.forVisionTasks(WASM);
+  if(!landmarker)landmarker=await FaceLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:FACE_MODEL},runningMode:"IMAGE",numFaces:1});
   const r=landmarker.detect(src);if(!r.faceLandmarks.length)throw new Error('مفيش وش واضح في الصورة');
-  const pts=r.faceLandmarks[0].map(p=>[p.x*W,p.y*H]).slice(0,478);
-  for(let i=0;i<=4;i++){pts.push([W*i/4,0],[W*i/4,H]);if(i>0&&i<4)pts.push([0,H*i/4],[W,H*i/4])}
-  P0=pts;tris=d3.Delaunay.from(pts).triangles;fh=d(pts[10],pts[152]);
-  ctx.drawImage(src,0,0);
+  let seg=null;
+  try{
+    if(!segmenter)segmenter=await ImageSegmenter.createFromOptions(fileset,{baseOptions:{modelAssetPath:SEG_MODEL},runningMode:"IMAGE",outputConfidenceMasks:true,outputCategoryMask:false});
+    const sr=segmenter.segment(src),ms=sr.confidenceMasks||[];
+    seg=ms.map(m=>({arr:Float32Array.from(m.getAsFloat32Array()),w:m.width,h:m.height}));
+    ms.forEach(m=>m.close&&m.close());sr.close&&sr.close();
+  }catch(e){log('فصل الخلفية مش متاح: '+(e.message||e))}
+  return {lm:r.faceLandmarks[0].map(p=>[p.x,p.y,p.z]),seg};
+}
+// قناع الشخص -> ألفا بحجم الصورة
+function buildAlpha(seg){
+  if(!seg||!seg.length)return null;
+  const nx=P0[1][0]/W,ny=P0[1][1]/H,at=(m)=>m.arr[Math.min(m.h-1,Math.max(0,Math.round(ny*m.h)))*m.w+Math.min(m.w-1,Math.max(0,Math.round(nx*m.w)))];
+  let best=seg[0],bv=at(best);for(const m of seg){const v=at(m);if(v>bv){bv=v;best=m}}
+  const inv=bv<.5;
+  const mc=document.createElement('canvas');mc.width=best.w;mc.height=best.h;const mx=mc.getContext('2d'),id=mx.createImageData(best.w,best.h);
+  for(let i=0;i<best.arr.length;i++){const v=inv?1-best.arr[i]:best.arr[i];id.data[i*4+3]=Math.round(clamp(v)*255)}
+  mx.putImageData(id,0,0);
+  const kc=document.createElement('canvas');kc.width=W;kc.height=H;const kx=kc.getContext('2d');kx.imageSmoothingQuality='high';try{kx.filter=`blur(${Math.max(1.5,W*.004)}px)`}catch(e){}kx.drawImage(mc,0,0,W,H);kx.filter='none';
+  kx.fillStyle='#000';kx.beginPath();OVAL.forEach((i,k)=>k?kx.lineTo(P0[i][0],P0[i][1]):kx.moveTo(P0[i][0],P0[i][1]));kx.closePath();kx.fill(); // الوش دايمًا ضمن الشخص
+  const a=kx.getImageData(0,0,W,H).data,A=new Uint8ClampedArray(W*H);
+  for(let i=0;i<A.length;i++){const v=a[i*4+3]/255,s=clamp((v-.4)/.2);A[i]=Math.round(s*s*(3-2*s)*255)}
+  return A;
+}
+function dilate(A,w,h,r){
+  const T=new Uint8ClampedArray(w*h),O=new Uint8ClampedArray(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let m=0;for(let k=Math.max(0,x-r);k<=Math.min(w-1,x+r);k++){const v=A[y*w+k];if(v>m)m=v}T[y*w+x]=m}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let m=0;for(let k=Math.max(0,y-r);k<=Math.min(h-1,y+r);k++){const v=T[k*w+x];if(v>m)m=v}O[y*w+x]=m}
+  return O;
+}
+// خلفية بدون الشخص: ملء ناعم من ألوان الخلفية المحيطة
+function buildBg(A){
+  bgC.width=W;bgC.height=H;const bx=bgC.getContext('2d');bx.drawImage(src,0,0);
+  const D=dilate(A,W,H,Math.max(4,Math.round(W*.012))),B=8,sw=Math.ceil(W/B),sh=Math.ceil(H/B);
+  const lc=document.createElement('canvas');lc.width=sw;lc.height=sh;const lx=lc.getContext('2d');lx.drawImage(src,0,0,sw,sh);
+  const px=lx.getImageData(0,0,sw,sh).data,n=sw*sh,R=new Float32Array(n),G=new Float32Array(n),Bc=new Float32Array(n),known=new Uint8Array(n);
+  let sr=0,sg=0,sb=0,sn=0;
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let mx=0;
+    for(let yy=y*B;yy<Math.min(H,y*B+B);yy++)for(let xx=x*B;xx<Math.min(W,x*B+B);xx++){const v=D[yy*W+xx];if(v>mx)mx=v}
+    const i=y*sw+x;R[i]=px[i*4];G[i]=px[i*4+1];Bc[i]=px[i*4+2];
+    if(mx<20){known[i]=1;sr+=R[i];sg+=G[i];sb+=Bc[i];sn++}}
+  if(sn<20){return false}
+  for(let i=0;i<n;i++)if(!known[i]){R[i]=sr/sn;G[i]=sg/sn;Bc[i]=sb/sn}
+  for(let it=0;it<160;it++)for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){const i=y*sw+x;if(known[i])continue;
+    const l=x>0?i-1:i,r=x<sw-1?i+1:i,u=y>0?i-sw:i,dn=y<sh-1?i+sw:i;
+    R[i]=(R[l]+R[r]+R[u]+R[dn])/4;G[i]=(G[l]+G[r]+G[u]+G[dn])/4;Bc[i]=(Bc[l]+Bc[r]+Bc[u]+Bc[dn])/4}
+  const out=lx.createImageData(sw,sh);for(let i=0;i<n;i++){out.data[i*4]=R[i];out.data[i*4+1]=G[i];out.data[i*4+2]=Bc[i];out.data[i*4+3]=255}
+  lx.putImageData(out,0,0);
+  const fl=document.createElement('canvas');fl.width=W;fl.height=H;const fq=fl.getContext('2d');fq.imageSmoothingQuality='high';fq.drawImage(lc,0,0,W,H);
+  const mk=document.createElement('canvas');mk.width=W;mk.height=H;const mq=mk.getContext('2d'),mi=mq.createImageData(W,H);
+  for(let i=0;i<A.length;i++)mi.data[i*4+3]=Math.round(clamp((A[i]-100)/56)*255);
+  const m0=document.createElement('canvas');m0.width=W;m0.height=H;m0.getContext('2d').putImageData(mi,0,0);
+  try{mq.filter='blur(1px)'}catch(e){}mq.drawImage(m0,0,0);mq.filter='none';
+  fq.globalCompositeOperation='destination-in';fq.drawImage(mk,0,0);
+  bx.drawImage(fl,0,0);return true;
 }
 
-/* ---------- تحليل الصوت (FFT يدوي، بدون مكتبات) ---------- */
+async function loadFace(file){
+  const im=new Image();im.src=URL.createObjectURL(file);await im.decode();
+  const OW=+$('#res').value||540;
+  W=OW;H=Math.min(Math.round(OW*4/3),Math.round(OW*im.naturalHeight/im.naturalWidth));H-=H%2;
+  [cv,fx,src,srcP].forEach(c=>{c.width=W;c.height=H});sc.imageSmoothingQuality='high';sc.drawImage(im,0,0,W,H);
+  const det=await (window.__detect?window.__detect(src):realDetect());
+  const lm=det.lm.slice(0,478);
+  const pts=lm.map(p=>[p[0]*W,p[1]*H]);Z=lm.map(p=>p[2]*W);
+  for(let i=0;i<=4;i++){pts.push([W*i/4,0],[W*i/4,H]);if(i>0&&i<4)pts.push([0,H*i/4],[W,H*i/4])}
+  P0=pts;tris=d3.Delaunay.from(pts).triangles;fh=d(pts[10],pts[152]);
+  // مركز دوران الرأس (الرقبة) ومنظور بسيط
+  const zm=Z.reduce((a,b)=>a+b,0)/478;PV=[P0[168][0],P0[152][1]+.25*fh,zm+.4*fh];PF=5*fh;
+  {const c1=P0[61],c2=P0[291],L=d(c1,c2)||1;MU=[(c2[0]-c1[0])/L,(c2[1]-c1[1])/L];MN=[-MU[1],MU[0]];if(MN[1]<0)MN=[-MN[0],-MN[1]];
+   MC=[(P0[13][0]+P0[14][0])/2,(P0[13][1]+P0[14][1])/2]}
+  POSE=estimatePose();
+  log(`الوش: ارتفاع ${Math.round(fh)}px (${Math.round(fh/H*100)}% من الصورة) | زاوية الرأس: يمين/يسار ${deg(POSE.yaw)}، فوق/تحت ${deg(POSE.pitch)}، ميلان ${deg(POSE.roll)}`);
+  if(Math.abs(POSE.yaw)>.45||Math.abs(POSE.pitch)>.4)log('تنبيه: الرأس مايل جدًا في الصورة، الأفضل صورة أمامية');
+  hasSeg=false;srcW=src;
+  try{const A=buildAlpha(det.seg);
+    if(A){const id=sc.getImageData(0,0,W,H);for(let i=0;i<A.length;i++)id.data[i*4+3]=A[i];spc.putImageData(id,0,0);
+      if(buildBg(A)){hasSeg=true;srcW=srcP;let c=0;for(let i=0;i<A.length;i++)if(A[i]>128)c++;log(`فصل الشخص عن الخلفية ✓ (الشخص ${Math.round(c/A.length*100)}% من الكادر)`)}
+      else log('الخلفية مش كفاية لفصل الشخص — هكمل بدون فصل')}
+    else log('فصل الخلفية مش متاح — هكمل بدون فصل')}catch(e){console.error(e);log('فشل فصل الخلفية: '+(e.message||e))}
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(src,0,0);
+}
+function estimatePose(){ // تقدير زوايا الرأس من نقاط الوش ثلاثية الأبعاد
+  const a=i=>[P0[i][0],P0[i][1],Z[i]],eR=a(33),eL=a(263),fo=a(10),ch=a(152);
+  return {roll:Math.atan2(eL[1]-eR[1],eL[0]-eR[0]),
+    yaw:Math.atan2(eL[2]-eR[2],Math.hypot(eL[0]-eR[0],eL[1]-eR[1])),
+    pitch:Math.atan2(ch[2]-fo[2],ch[1]-fo[1])};
+}
+
+/* ---------- تحليل الصوت (FFT يدوي) ---------- */
 function fft(re,im){const n=re.length;
   for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
   for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;
@@ -120,7 +208,6 @@ function buildTargets(A){
   const sorted=Array.from(A.R).sort((a,b)=>a-b),p=q=>sorted[Math.floor(q*(sorted.length-1))];
   const floor=p(.2)*1.3,top=Math.max(p(.95),floor+1e-3),T=[];
   for(let f=0;f<A.nf;f++){const n=clamp((A.R[f]-floor)/(top-floor)),c=A.Cn[f];
-    // شكل الفم من توزيع الترددات: نغمة واطية = تدوير (و/أو)، عالية = مط (ي/س/ش)
     const wide=n>0?clamp((c-1800)/1400+(A.Hi[f]-.25)*.5):0,round=n>0?clamp((750-c)/450):0;
     T.push({n,wide,round})}
   return T;
@@ -130,7 +217,7 @@ function buildTargets(A){
 let cur,blinks,gazes,segsG,Tg;
 const rnd=seed=>()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
 function resetState(dur){
-  cur={jaw:0,smile:0,brow:0,browIn:0,blink:0,wide:0,round:0,gx:0,gy:0,nod:0};
+  cur={jaw:0,smile:0,brow:0,browIn:0,blink:0,wide:0,round:0,gx:0,gy:0,nod:0,hy:0,hp:0,hr:0,eh0:0,eh1:0,eh2:0};
   const r=rnd(7);blinks=[];let t=1.2+r()*1.5;
   while(t<dur+3){blinks.push(t);if(r()<.2)blinks.push(t+.32);t+=2.2+r()*3.5}
   gazes=[];t=0;
@@ -139,11 +226,16 @@ function resetState(dur){
 const n1=(t,s)=>(Math.sin(t*1.1+s)+Math.sin(t*1.9+s*2.3)*.5+Math.sin(t*.53+s*4.1)*.7)/2.2;
 function blinkAt(t){for(const s of blinks){const p=(t-s)/.2;if(p>=0&&p<1){const c=p<.35?p/.35:1-(p-.35)/.65;return c*c*(3-2*c)}}return 0}
 
-/* ---------- تشويه الوش ---------- */
+/* ---------- تشويه الوش (تعابير + دوران ثلاثي الأبعاد للرأس) ---------- */
+const LOWSET=new Set(IL.filter(i=>i!==308)),UPSET=new Set(IU.filter(i=>i!==78&&i!==308)),CORN=new Set([78,308]);
+function jawW(i){ // وزن حركة الفك حسب محور الفم (بيتحمل ميلان الرأس)
+  if(UPSET.has(i))return 0;if(LOWSET.has(i))return 1;if(CORN.has(i))return .5;
+  const dx=P0[i][0]-MC[0],dy=P0[i][1]-MC[1],s=dx*MN[0]+dy*MN[1],u=dx*MU[0]+dy*MU[1];
+  if(s<=0)return 0;return Math.min(1,.6+s/(.1*fh))*Math.exp(-((u/(.45*fh))**2))}
 function warp(p){
-  const q=P0.map(a=>a.slice()),mx=(P0[13][0]+P0[14][0])/2,my=(P0[13][1]+P0[14][1])/2;
-  for(let i=0;i<478;i++){const [x,y]=P0[i];
-    if(y>my){const w=Math.min(1,.6+(y-my)/(.1*fh))*Math.exp(-(((x-mx)/(.45*fh))**2));q[i][1]+=p.jaw*.12*fh*w}
+  const q=P0.map(a=>a.slice()),mx=MC[0],my=MC[1];
+  for(let i=0;i<478;i++){const [x,y]=P0[i],w=jawW(i);
+    if(w){const m=p.jaw*.12*fh*w;q[i][0]+=MN[0]*m;q[i][1]+=MN[1]*m}
     const dx=x-mx,wm=Math.exp(-((Math.hypot(dx,y-my)/(.2*fh))**2));
     if(wm>.02)q[i][0]+=dx*(p.wide*.16-p.round*.25)*wm;
   }
@@ -152,11 +244,18 @@ function warp(p){
   for(const i of BROW)q[i][1]-=p.brow*.03*fh;
   for(const i of INNER)q[i][1]-=p.browIn*.03*fh;
   LU.forEach((u,k)=>{q[u][1]+=p.blink*(P0[LL[k]][1]-P0[u][1])*.9});
-  for(let i=468;i<478;i++){q[i][0]+=p.gx*.006*fh;q[i][1]+=p.gy*.004*fh} // حركة العين
+  for(let i=468;i<478;i++){q[i][0]+=p.gx*.006*fh;q[i][1]+=p.gy*.004*fh}
+  if(p.hy||p.hp||p.hr){
+    const c1=Math.cos(p.hy),s1=Math.sin(p.hy),c2=Math.cos(p.hp),s2=Math.sin(p.hp),c3=Math.cos(p.hr),s3=Math.sin(p.hr);
+    for(let i=0;i<478;i++){
+      const dx=q[i][0]-PV[0],dy=q[i][1]-PV[1],dz=Z[i]-PV[2];
+      const x1=dx*c1+dz*s1,z1=-dx*s1+dz*c1,y2=dy*c2-z1*s2,z2=dy*s2+z1*c2,x3=x1*c3-y2*s3,y3=x1*s3+y2*c3,s=(PF+dz)/(PF+z2);
+      q[i][0]=PV[0]+x3*s;q[i][1]=PV[1]+y3*s}
+  }
   return q;
 }
 function drawFace(q){
-  fc.setTransform(1,0,0,1,0,0);fc.drawImage(src,0,0);
+  fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,W,H);fc.drawImage(srcW,0,0);
   for(let t=0;t<tris.length;t+=3){const a=tris[t],b=tris[t+1],c=tris[t+2];if(a>477&&b>477&&c>477)continue;
     const s0=P0[a],s1=P0[b],s2=P0[c],d0=q[a],d1=q[b],d2=q[c];
     const x1=s1[0]-s0[0],y1=s1[1]-s0[1],x2=s2[0]-s0[0],y2=s2[1]-s0[1],det=x1*y2-y1*x2;if(Math.abs(det)<1e-6)continue;
@@ -166,69 +265,90 @@ function drawFace(q){
     fc.save();fc.setTransform(1,0,0,1,0,0);fc.beginPath();fc.moveTo(d0[0],d0[1]);fc.lineTo(d1[0],d1[1]);fc.lineTo(d2[0],d2[1]);fc.closePath();fc.clip();
     fc.setTransform(A,B,C,D,E,F);
     const bx=Math.min(s0[0],s1[0],s2[0])-2,by=Math.min(s0[1],s1[1],s2[1])-2,bw=Math.max(s0[0],s1[0],s2[0])-bx+2,bh=Math.max(s0[1],s1[1],s2[1])-by+2;
-    fc.drawImage(src,bx,by,bw,bh,bx,by,bw,bh);fc.restore()}
+    fc.drawImage(srcW,bx,by,bw,bh,bx,by,bw,bh);fc.restore()}
 }
 
-/* ---------- داخل الفم: تجويف + أسنان + لسان ---------- */
+/* ---------- داخل الفم ---------- */
 function mouth(q){
   const gap=q[14][1]-q[13][1];if(gap<1.5)return;
   const cx=(q[78][0]+q[308][0])/2,cy=(q[13][1]+q[14][1])/2,mw=d(q[78],q[308]),top=q[13][1],bot=q[14][1];
-  const shr=i=>[cx+(q[i][0]-cx)*.97,cy+(q[i][1]-cy)*.88];
+  const shr=i=>[cx+(q[i][0]-cx)*.96,cy+(q[i][1]-cy)*.84];
   fc.save();fc.setTransform(1,0,0,1,0,0);fc.beginPath();
-  IU.forEach((i,k)=>{const [x,y]=shr(i);k?fc.lineTo(x,y):fc.moveTo(x,y)});
-  IL.forEach(i=>{const [x,y]=shr(i);fc.lineTo(x,y)});fc.closePath();fc.clip();
-  let g=fc.createLinearGradient(0,top,0,bot);g.addColorStop(0,'#1a0608');g.addColorStop(.5,'#3a0e14');g.addColorStop(1,'#2b0a10');
+  const ring=IU.concat(IL).map(shr),nr=ring.length; // منحنى ناعم عبر منتصفات النقاط
+  fc.moveTo((ring[0][0]+ring[nr-1][0])/2,(ring[0][1]+ring[nr-1][1])/2);
+  for(let k=0;k<nr;k++){const a=ring[k],b=ring[(k+1)%nr];fc.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)}
+  fc.closePath();fc.clip();
+  let g=fc.createLinearGradient(0,top,0,bot);g.addColorStop(0,'#2a0d10');g.addColorStop(.5,'#4a1a1f');g.addColorStop(1,'#3a1318');
   fc.fillStyle=g;fc.fillRect(cx-mw,top-4,mw*2,gap+8);
-  if(gap>6){ // لسان
-    const ty=bot-gap*.3,tg=fc.createRadialGradient(cx,ty-gap*.1,1,cx,ty,mw*.3);tg.addColorStop(0,'#b5606a');tg.addColorStop(1,'#7e3039');
-    fc.fillStyle=tg;fc.beginPath();fc.ellipse(cx,ty+gap*.1,mw*.26,gap*.32,0,0,7);fc.fill()}
-  if(gap>3){ // أسنان علوية
-    const th=Math.min(gap*.6,mw*.14),tg=fc.createLinearGradient(0,top,0,top+th);tg.addColorStop(0,'#cfc7ba');tg.addColorStop(.3,'#f4eee4');tg.addColorStop(1,'#dcd3c5');
-    fc.fillStyle=tg;fc.beginPath();fc.roundRect?fc.roundRect(cx-mw*.36,top-2,mw*.72,th+2,th*.35):fc.rect(cx-mw*.36,top-2,mw*.72,th+2);fc.fill()}
-  if(gap>mw*.24){ // أسنان سفلية
-    const th=gap*.16;fc.fillStyle='#d6cdbf';fc.beginPath();fc.rect(cx-mw*.3,bot-th,mw*.6,th+2);fc.fill()}
-  const sh=fc.createLinearGradient(0,top,0,top+gap*.5);sh.addColorStop(0,'rgba(0,0,0,.55)');sh.addColorStop(1,'rgba(0,0,0,0)');
-  fc.fillStyle=sh;fc.fillRect(cx-mw,top-2,mw*2,gap*.55+2);
+  if(gap>6){const ty=bot-gap*.18,tg=fc.createRadialGradient(cx,ty-gap*.05,1,cx,ty,mw*.25);tg.addColorStop(0,'#8e404a');tg.addColorStop(1,'#5e222b');
+    fc.fillStyle=tg;fc.beginPath();fc.ellipse(cx,ty+gap*.08,mw*.2,gap*.22,0,0,7);fc.fill()}
+  if(gap>3){fc.globalAlpha=clamp((gap-3)/7)*.92;const th=Math.min(gap*.6,mw*.14),tg=fc.createLinearGradient(0,top,0,top+th);tg.addColorStop(0,'#e6dccb');tg.addColorStop(.35,'#fbf6ec');tg.addColorStop(1,'#e8dfd0');
+    fc.fillStyle=tg;fc.beginPath();fc.roundRect?fc.roundRect(cx-mw*.36,top-2,mw*.72,th+2,th*.35):fc.rect(cx-mw*.36,top-2,mw*.72,th+2);fc.fill();fc.globalAlpha=1}
+  if(gap>mw*.24){const th=gap*.16;fc.fillStyle='#e2d8c8';fc.beginPath();fc.rect(cx-mw*.3,bot-th,mw*.6,th+2);fc.fill()}
+  const sh=fc.createLinearGradient(0,top,0,top+gap*.35);sh.addColorStop(0,'rgba(0,0,0,.35)');sh.addColorStop(1,'rgba(0,0,0,0)');
+  fc.fillStyle=sh;fc.fillRect(cx-mw,top-2,mw*2,gap*.4+2);
   fc.restore();
 }
 
 /* ---------- لقطة واحدة ---------- */
-function render(i,dt){
+function update(i,dt){
   const t=i/FPS,a=Tg[Math.min(i+1,Tg.length-1)]||{n:0,wide:0,round:0};
-  const sg=segsG.find(x=>t>=x.start&&t<x.end),e=EMO[sg?.emotion]||EMO.neutral,k=sg?.intensity??.6;
+  const sg=segsG.find(x=>t>=x.start&&t<x.end),em=sg?.emotion,e=EMO[em]||EMO.neutral,eh=EHEAD[em]||EHEAD.neutral,k=sg?.intensity??.6;
   const open=Math.pow(a.n,.75);
-  const tg={jaw:Math.min(1,open*(1-.45*a.wide)*(1-.25*a.round)+e[3]*k),smile:e[0]*k+a.wide*a.n*.35,brow:e[1]*k+a.n*.18,browIn:e[2]*k,wide:a.wide*a.n,round:a.round*a.n,nod:a.n};
-  const tau={jaw:tg.jaw>cur.jaw?.035:.08,wide:.06,round:.06,smile:.18,brow:.18,browIn:.18,nod:.15};
+  const tg={jaw:Math.min(1,open*(1-.45*a.wide)*(1-.25*a.round)+e[3]*k),smile:e[0]*k+a.wide*a.n*.35,brow:e[1]*k+a.n*.18,browIn:e[2]*k,wide:a.wide*a.n,round:a.round*a.n,nod:a.n,
+    // الرأس: حركة بطيئة طبيعية + إيماءة مع الكلام + وضع حسب الإحساس
+    hy:.1*n1(t*.42,2)+eh[0]*k,hp:.05*n1(t*.5,6)+eh[1]*k+(a.n*.02-.006),hr:.035*n1(t*.37,8)+eh[2]*k};
+  const tau={jaw:tg.jaw>cur.jaw?.035:.08,wide:.06,round:.06,smile:.18,brow:.18,browIn:.18,nod:.15,hy:.12,hp:.12,hr:.12};
   for(const n in tau)cur[n]+=(tg[n]-cur[n])*(1-Math.exp(-dt/tau[n]));
   cur.blink=blinkAt(t);
   let g=gazes[0];for(const z of gazes){if(z.t<=t)g=z;else break}
-  const kg=1-Math.exp(-dt/.045);cur.gx+=(g.x-cur.gx)*kg;cur.gy+=(g.y-cur.gy)*kg;
-  const q=warp(cur);drawFace(q);mouth(q);
-  const tilt=.008*n1(t*.6,1)+.004*n1(t*1.3,5)+(cur.nod-.3)*.004,
-        sx=n1(t*.4,9)*W*.004,sy=n1(t*.5,3)*H*.004+cur.nod*H*.004,zm=1.035+.004*Math.sin(t*1.7);
-  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
-  ctx.translate(W/2+sx,H/2+sy);ctx.rotate(tilt);ctx.scale(zm,zm);ctx.translate(-W/2,-H/2);ctx.drawImage(fx,0,0);
+  const kg=1-Math.exp(-dt/.045);cur.gx+=(g.x*.7-cur.hy*5-cur.gx)*kg;cur.gy+=(g.y-cur.gy)*kg;
 }
+function paint(t){
+  const q=warp(cur);drawFace(q);mouth(q);
+  const sx=n1(t*.4,9)*W*.004,sy=n1(t*.5,3)*H*.003+cur.nod*H*.003,zm=1.04+.003*Math.sin(t*1.7);
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
+  if(hasSeg){ // الخلفية بتتحرك عكس الشخص بخفة (محاكاة حركة الكاميرا)، والشخص طبقة منفصلة
+    const py=H*.62,bx=-sx*1.3+n1(t*.35,11)*W*.003,by=-sy*1.3+n1(t*.31,13)*H*.003;
+    ctx.translate(W/2+bx,py+by);ctx.rotate(n1(t*.3,17)*.0012);ctx.scale(1.04,1.04);ctx.translate(-W/2,-py);ctx.drawImage(bgC,0,0);
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.translate(W/2+sx,py+sy);ctx.rotate(.003*n1(t*.5,4));ctx.scale(zm,zm*(1+.003*Math.sin(t*1.5)));ctx.translate(-W/2,-py);ctx.drawImage(fx,0,0);
+  }else{
+    ctx.translate(W/2+sx,H/2+sy);ctx.rotate(.004*n1(t*.5,4));ctx.scale(zm,zm);ctx.translate(-W/2,-H/2);ctx.drawImage(fx,0,0);
+  }
+}
+function render(i,dt){update(i,dt);paint(i/FPS)}
+window.__v2={loadFace,resetState,update,paint,render,get cur(){return cur},set segs(v){segsG=v},set T(v){Tg=v},get POSE(){return POSE},get hasSeg(){return hasSeg},analyze,buildTargets};
 
 /* ---------- التصدير الأوفلاين: WebCodecs + MP4 ---------- */
 async function exportMp4(buf,total){
-  const vcfg=[{codec:'avc1.640028',width:W,height:H,bitrate:6e6,framerate:FPS},{codec:'avc1.42001f',width:W,height:H,bitrate:6e6,framerate:FPS}];
-  let vc=null;for(const c of vcfg){try{if((await VideoEncoder.isConfigSupported(c)).supported){vc=c;break}}catch(e){}}
-  const nch=Math.min(2,buf.numberOfChannels),sr=buf.sampleRate,acfg={codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:nch,bitrate:128e3};
-  let ok=false;try{ok=(await AudioEncoder.isConfigSupported(acfg)).supported}catch(e){}
-  log(`فيديو: ${vc?vc.codec:'غير مدعوم'} | صوت AAC: ${ok?'مدعوم':'غير مدعوم'}`);
-  if(!vc||!ok)return null;
-  const {Muxer,ArrayBufferTarget}=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm');
-  const target=new ArrayBufferTarget(),mux=new Muxer({target,video:{codec:'avc',width:W,height:H},audio:{codec:'aac',numberOfChannels:nch,sampleRate:sr},fastStart:'in-memory'});
+  const nch=Math.min(2,buf.numberOfChannels),sr=buf.sampleRate;
+  const cands=[
+    {name:'H.264+AAC',v:'avc1.640028',mv:'avc',a:'mp4a.40.2',ma:'aac',ab:128e3},
+    {name:'H.264+AAC (baseline)',v:'avc1.42001f',mv:'avc',a:'mp4a.40.2',ma:'aac',ab:128e3},
+    {name:'VP9+Opus',v:'vp09.00.31.08',mv:'vp9',a:'opus',ma:'opus',ab:96e3}];
+  let pick=null;
+  for(const c of cands){
+    let vo=false,ao=false;
+    try{vo=(await VideoEncoder.isConfigSupported({codec:c.v,width:W,height:H,bitrate:6e6,framerate:FPS})).supported}catch(e){}
+    try{ao=(await AudioEncoder.isConfigSupported({codec:c.a,sampleRate:sr,numberOfChannels:nch,bitrate:c.ab})).supported}catch(e){}
+    log(`${c.name}: فيديو ${vo?'✓':'✗'} صوت ${ao?'✓':'✗'}`);
+    if(vo&&ao){pick=c;break}
+  }
+  if(!pick)return null;
+  const vc={codec:pick.v,width:W,height:H,bitrate:6e6,framerate:FPS},acfg={codec:pick.a,sampleRate:sr,numberOfChannels:nch,bitrate:pick.ab};
+  let MX=null;for(const u of ['https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm','https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs']){try{MX=await import(u);break}catch(e){log('تحميل المكتبة فشل: '+u)}}
+  if(!MX)throw new Error('مكتبة MP4 مش اتحملت');const {Muxer,ArrayBufferTarget}=MX;
+  const target=new ArrayBufferTarget(),mux=new Muxer({target,video:{codec:pick.mv,width:W,height:H},audio:{codec:pick.ma,numberOfChannels:nch,sampleRate:sr},fastStart:'in-memory'});
   let err=null;
   const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>err=e});ve.configure(vc);
   const ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>err=e});ae.configure(acfg);
-  const CH=4096;prog(10,'ترميز الصوت…');
+  prog(10,'ترميز الصوت…');const CH=4096;
   for(let pos=0;pos<buf.length;pos+=CH){const n=Math.min(CH,buf.length-pos),data=new Float32Array(n*nch);
     for(let c=0;c<nch;c++)data.set(buf.getChannelData(c).subarray(pos,pos+n),c*n);
     const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:nch,timestamp:Math.round(pos/sr*1e6),data});
     ae.encode(ad);ad.close();while(ae.encodeQueueSize>30)await tick()}
-  const t0=performance.now();let lastLog=-1;log(`بدء رندر ${total} فريم (${W}×${H})`);
+  const t0=performance.now();let lastLog=-1;log(`بدء رندر ${total} فريم (${W}×${H}) بترميز ${pick.name}`);
   for(let i=0;i<total;i++){
     if(err)throw err;render(i,1/FPS);
     const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});
@@ -242,20 +362,23 @@ async function exportMp4(buf,total){
 }
 
 /* ---------- بديل لحظي لو WebCodecs مش متاح ---------- */
-async function realtime(f,ac,buf,total){
+async function realtime(ac,buf,total){
   const sr=ac.createBufferSource();sr.buffer=buf;const dest=ac.createMediaStreamDestination();sr.connect(dest);sr.connect(ac.destination);
   const stream=new MediaStream([...cv.captureStream(FPS).getVideoTracks(),...dest.stream.getAudioTracks()]);
   const mime=['video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
-  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5e6}:{}),ch=[];rec.ondataavailable=e=>ch.push(e.data);
+  log('MediaRecorder: '+(mime||'افتراضي'));
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5e6}:{}),ch=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   const fin=new Promise(r=>rec.onstop=r);let done=false;sr.onended=()=>{done=true;setTimeout(()=>rec.stop(),400)};
-  rec.start();sr.start();const t0=ac.currentTime;let last=0;
+  rec.start(500);sr.start();const t0=ac.currentTime;let last=0;
   await new Promise(res=>{(function loop(){if(done&&rec.state==='inactive')return res();
     const t=ac.currentTime-t0,i=Math.min(total-1,Math.floor(t*FPS));prog(Math.min(99,t/buf.duration*100),`تسجيل لحظي ${Math.round(t)}/${Math.round(buf.duration)} ثانية`);render(i,Math.max(.001,t-last));last=t;requestAnimationFrame(loop)})()});
-  await fin;return new Blob(ch,{type:rec.mimeType||'video/webm'});
+  await fin;const b=new Blob(ch,{type:rec.mimeType||'video/webm'});log(`حجم التسجيل ${(b.size/1048576).toFixed(2)} MB (${b.type})`);
+  if(b.size<5000)throw new Error('التسجيل طلع فاضي');return b;
 }
 
 /* ---------- الأزرار ---------- */
-$('#img').onchange=async e=>{try{msg('جارٍ قراءة الوش…');await loadFace(e.target.files[0]);msg('الوش جاهز ✓')}catch(x){msg('خطأ: '+x.message)}};
+$('#img').onchange=async e=>{try{prog(0);msg('جارٍ قراءة الوش وفصل الخلفية…');await loadFace(e.target.files[0]);msg('الوش جاهز ✓')}catch(x){msg('خطأ: '+(x.message||x))}};
+$('#res').onchange=()=>{if($('#img').files[0])$('#img').onchange({target:$('#img')})};
 $('#an').onclick=async()=>{
   const f=$('#aud').files[0],url=$('#url').value.trim(),key=$('#key').value.trim();if(!f)return msg('اختار ملف صوت');if(!url||!key)return msg('أدخل بيانات Supabase');
   msg('جارٍ التحليل…');
@@ -264,25 +387,29 @@ $('#an').onclick=async()=>{
     const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
     $('#plan').value=JSON.stringify(j,null,1);msg('الخطة جاهزة ✓ راجعها ثم شغّل')}catch(e){msg('خطأ: '+e.message)}
 };
+let lastFile=null;
+$('#sh').onclick=async()=>{try{await navigator.share({files:[lastFile]})}catch(e){log('المشاركة: '+(e.message||e))}};
 $('#pl').onclick=async()=>{
   if(!P0)return msg('ارفع الصورة الأول');const f=$('#aud').files[0];if(!f)return msg('اختار ملف صوت');
   try{segsG=JSON.parse($('#plan').value||'{}').segments||[]}catch(e){return msg('الخطة مش JSON صحيح')}
   T0=performance.now();$('#log').textContent='';prog(0,'بدء…');log('بدء المعالجة');
-  $('#pl').disabled=true;$('#dl').style.display='none';let wl=null;
+  $('#pl').disabled=true;$('#dl').style.display='none';$('#sh').style.display='none';let wl=null;
   try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
   try{
     prog(1,'فك ضغط الصوت…');await tick();
-    const ac=new AudioContext(),buf=await ac.decodeAudioData(await f.arrayBuffer());
+    const ac=new AudioContext({sampleRate:48000}),buf=await ac.decodeAudioData(await f.arrayBuffer());
     log(`الصوت: ${buf.duration.toFixed(1)} ثانية، ${buf.sampleRate} Hz، ${buf.numberOfChannels} قناة`);
     Tg=buildTargets(await analyze(buf,p=>prog(2+p*8,'تحليل الصوت…')));log('تحليل الصوت خلص');resetState(buf.duration);
     const total=Math.ceil(buf.duration*FPS)+Math.round(FPS*.4);
     let blob=null;
-    if(window.VideoEncoder&&window.AudioEncoder){try{blob=await exportMp4(buf,total)}catch(e){console.error(e);log('فشل الرندر الأوفلاين: '+(e.message||e));blob=null}}else log('WebCodecs مش متاح في المتصفح ده')
-    if(!blob){msg('التسجيل شغال (لحظي)… سيب الشاشة مفتوحة');resetState(buf.duration);blob=await realtime(f,ac,buf,total)}
+    if(window.VideoEncoder&&window.AudioEncoder){try{blob=await exportMp4(buf,total)}catch(e){console.error(e);log('فشل الرندر الأوفلاين: '+(e.message||e));blob=null}}else log('WebCodecs مش متاح في المتصفح ده');
+    if(!blob){msg('التسجيل شغال (لحظي)… سيب الشاشة مفتوحة');resetState(buf.duration);blob=await realtime(ac,buf,total)}
     ac.close();
-    const url=URL.createObjectURL(blob),v=$('#out');v.src=url;v.style.display='block';
-    const dl=$('#dl');dl.href=url;dl.download='portrait.'+(blob.type.includes('mp4')?'mp4':'webm');dl.style.display='block';
-    prog(100,'الفيديو جاهز ✓');log('تم ✓');
+    const ext=blob.type.includes('mp4')?'mp4':'webm',url=URL.createObjectURL(blob),v=$('#out');v.src=url;v.style.display='block';
+    lastFile=new File([blob],'portrait.'+ext,{type:blob.type});
+    const dl=$('#dl');dl.href=url;dl.download='portrait.'+ext;dl.style.display='block';
+    if(navigator.canShare&&navigator.canShare({files:[lastFile]}))$('#sh').style.display='block';
+    prog(100,'الفيديو جاهز ✓');log(`تم ✓ (${(blob.size/1048576).toFixed(1)} MB, ${ext})`);
   }catch(x){msg('خطأ: '+(x.message||x))}
   finally{$('#pl').disabled=false;try{wl?.release()}catch(e){}}
 };
