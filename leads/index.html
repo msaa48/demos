@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#5f7f78">
+<meta name="robots" content="noindex,nofollow">
+<title>قاعدة الأنشطة</title>
+<style>
+:root{--ink:#2b2a28;--soft:#6b6762;--bg:#f7f5f2;--line:#e2ddd6;--a:#fff;--b:#f1eeea;--main:#5f7f78;--warn:#a4552f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;font:18px/1.5 "Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{padding:10px 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:center}
+h1{font-size:21px;margin:0;flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.p{background:var(--main);border-color:var(--main);color:#fff}
+.tabs{display:flex;gap:8px;margin:8px 0}
+.tab{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;min-height:46px;padding:6px}
+.tab[aria-selected=true]{background:var(--main);border-color:var(--main);color:#fff}
+.tab b{margin-inline-start:6px;font-weight:600}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f input[type=search]{grid-column:1/-1}
+.f input,.f select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:#fff}
+#msg{display:none;margin:8px 12px 0;padding:12px 14px;border-radius:12px;background:#fbefe8;border:1px solid #ecc9b6;color:#6e3515}
+#msg.on{display:block}#msg.ok{background:#edf3f1;border-color:#c9dbd6;color:#2f4a43}
+#info{padding:6px 14px;color:var(--soft);font-size:16px}
+#wrap{flex:1;overflow:auto;background:#fff;border-top:1px solid var(--line);-webkit-overflow-scrolling:touch}
+table{border-collapse:separate;border-spacing:0;white-space:nowrap}
+th,td{padding:10px 16px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+thead th{position:sticky;z-index:3;font-weight:600}
+thead tr.g th{top:0;height:48px;text-align:center;border-inline-start:2px solid #fff}
+thead tr.h th{top:48px;height:52px;background:#e9e5df}
+td{background:var(--a)}tbody tr:nth-child(even) td{background:var(--b)}
+.nm{position:sticky;right:0;z-index:2;min-width:9.5em;font-weight:700;border-left:2px solid var(--line);cursor:pointer;color:#2f6b5e}
+thead th.nm{z-index:4;cursor:default;color:inherit}
+thead tr.g th.nm{background:#e9e5df}
+.late{color:var(--warn);font-weight:700}.today{color:var(--main);font-weight:700}.dim{color:#a8a39c}
+a{color:#2f6b5e}
+.g0{background:#dfe9e6}.g1{background:#e8e4f0}.g2{background:#f3e8d9}.g3{background:#e6ebdb}
+.empty{padding:40px 20px;text-align:center;color:var(--soft)}
+/* تسجيل الدخول */
+#lg{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+#lg.on{display:flex}#lg div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:380px}
+#lg input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin:10px 0}
+#lg p{margin:0;color:var(--warn);min-height:1.5em;font-size:16px}
+/* نموذج التعديل */
+#ed{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:10}
+#ed.on{display:flex}
+#ed header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+#ed header h2{flex:1;margin:0;font-size:20px}
+#fm{flex:1;overflow:auto;padding:4px 12px 90px}
+#fm h3{margin:18px 0 6px;padding:6px 12px;border-radius:10px;font-size:18px}
+#fm label{display:block;margin:10px 0 4px;font-weight:600;font-size:16px}
+#fm input,#fm select,#fm textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}
+#fm textarea{min-height:90px}
+#ed footer{position:absolute;bottom:0;inset-inline:0;padding:10px 12px;background:var(--bg);border-top:1px solid var(--line);display:flex;gap:8px}
+#ed footer .btn{flex:1;min-height:50px}
+#ems{color:var(--warn);padding:0 12px;min-height:0}
+</style>
+</head>
+<body>
+<div id="lg"><div><b>قاعدة الأنشطة</b><p style="color:var(--soft)">اكتب كلمة سر الترس</p><input type="password" id="pi" autocomplete="current-password" placeholder="كلمة السر"><p id="pe"></p><button class="btn p" id="pb" style="width:100%">دخول</button></div></div>
+<div class="top">
+  <div class="row"><h1>قاعدة الأنشطة</h1><button class="btn p" id="nw">＋ نشاط</button><button class="btn" id="rf" aria-label="تحديث">↻</button><a class="btn" href="../" style="text-decoration:none;color:inherit">رجوع</a></div>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" id="t0" aria-selected="true">كل الأنشطة<b id="c0"></b></button><button class="tab" role="tab" id="t1" aria-selected="false">المستحق النهاردة<b id="c1"></b></button></div>
+  <div class="f"><input type="search" id="q" placeholder="ابحث باسم النشاط"><select id="fs"><option value="">كل الحالات</option></select><select id="fa"><option value="">كل المناطق</option></select></div>
+</div>
+<div id="msg" role="alert"></div>
+<div id="info"></div>
+<div id="wrap"><div class="empty">جاري التحميل…</div></div>
+<div id="ed"><header><h2 id="et"></h2><button class="btn" id="ex">إلغاء</button></header><div id="ems"></div><div id="fm"></div><footer><button class="btn p" id="es">حفظ</button></footer></div>
+<script>
+const API="https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/leads-admin";
+// الأعمدة بالترتيب: [المفتاح، الاسم زي الشيت، النوع]  — المجموعات: ١٤ بيانات النشاط، ٥ تواصل، ٣ عرض، ٨ محتوى ومصدر
+const COLS=[["name","اسم النشاط"],["category","فئة النشاط","dl"],["area","المنطقة","dl"],["phone","رقم تواصل","tel"],["whatsapp_num","رقم واتساب","tel"],["whatsapp_link","لينك واتساب"],["hotline","خط ساخن","tel"],["facebook","صفحة فيسبوك"],["instagram","صفحة انستجرام"],["tiktok","صفحة تيك توك"],["website","موقع إلكتروني"],["manager_phone","رقم مدير النشاط","tel"],["manager_role","صفة مدير النشاط"],["owner_phone","رقم صاحب النشاط","tel"],
+["contacted","هل تم التواصل؟","sel:نعم,لأ"],["contact_status","حالة التواصل","sel:مفيش رد,لسه,رد,رفض"],["responder","مين رد","dl"],["last_contact","تاريخ آخر تواصل","date"],["followup","ميعاد المتابعة","date"],
+["offer_service","الخدمة المعروضة","dl"],["price","السعر"],["reject_reason","سبب الرفض","dl"],
+["maps_link","لينك خرائط جوجل"],["google_rating","تقييم جوجل وعدد المراجعات"],["last_fb_post","آخر بوست فيسبوك"],["followers","عدد المتابعين"],["fb_menu_prices","منيو وأسعار على فيسبوك"],["real_photos","صور حقيقية وفين"],["number_source","مصدر الرقم"],["notes","ملاحظات","ta"]];
+const GRP=[{n:"بيانات النشاط",s:0,e:14},{n:"التواصل",s:14,e:19},{n:"العرض",s:19,e:22},{n:"المحتوى والمصدر",s:22,e:30}];
+const $=s=>document.querySelector(s), K=Object.fromEntries(COLS.map((c,i)=>[c[0],i]));
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=s=>String(s??"").replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim().toLowerCase();
+const dig=s=>String(s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+let pw="",rows=[],tab=0,editing=null;
+try{pw=sessionStorage.getItem("lp")||""}catch{}
+
+async function api(body){
+  if(navigator.onLine===false) throw new Error("مفيش نت على تليفونك دلوقتي. شغّل النت وجرّب تاني.");
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);
+  let r; try{ r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,...body}),signal:ac.signal}) }
+  catch(e){ throw new Error(e.name==="AbortError"?"السيرفر اتأخر في الرد. النت ضعيف يمكن، جرّب تاني.":"مقدرتش أوصل للسيرفر. اتأكد من النت وجرّب تاني.") } finally{clearTimeout(tm)}
+  let j={}; try{j=await r.json()}catch{}
+  if(r.status===401){ const e=new Error("AUTH"); throw e }
+  if(r.status===429) throw new Error("محاولات كتير غلط. استنى ربع ساعة.");
+  if(!r.ok||!j.ok) throw new Error(j.error||"حصلت مشكلة في السيرفر. جرّب تاني.");
+  return j;
+}
+function msg(t,ok){const m=$("#msg");m.className=t?"on"+(ok?" ok":""):"";m.textContent=t}
+function login(err){ $("#lg").classList.add("on"); $("#pe").textContent=err||""; $("#pi").focus() }
+async function load(){
+  msg("");
+  if(!pw) return login();
+  try{ rows=(await api({action:"list"})).rows; $("#lg").classList.remove("on"); fill(); render(); }
+  catch(e){
+    if(e.message==="AUTH"){ pw=""; try{sessionStorage.removeItem("lp")}catch{}; return login("كلمة السر غلط.") }
+    msg(e.message); if(!rows.length) $("#wrap").innerHTML='<div class="empty">مفيش بيانات تتعرض.</div>';
+  }
+}
+$("#pb").onclick=async()=>{pw=$("#pi").value.trim();if(!pw)return;try{sessionStorage.setItem("lp",pw)}catch{};$("#pe").textContent="";await load()};
+$("#pi").addEventListener("keydown",e=>{if(e.key==="Enter")$("#pb").click()});
+
+function parseDate(s){
+  s=dig(s).trim(); if(!s) return null; let m,d,mo,y;
+  if(m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/)){y=+m[1];mo=+m[2];d=+m[3]}
+  else if(m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/)){let a=+m[1],b=+m[2];y=+m[3];if(y<100)y+=2000;if(b>12&&a<=12){mo=a;d=b}else{d=a;mo=b}}
+  else return null;
+  const t=new Date(y,mo-1,d); return t.getFullYear()===y&&t.getMonth()===mo-1&&t.getDate()===d?t:null;
+}
+const iso=s=>{const d=parseDate(s);return d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`:""};
+const uniq=k=>[...new Set(rows.map(r=>r[k]).filter(v=>v&&v!=="مفيش"))].sort((a,b)=>a.localeCompare(b,"ar"));
+function fill(){
+  const set=(el,all,k)=>{const v=el.value;el.innerHTML=`<option value="">${all}</option>`+uniq(k).map(o=>`<option>${esc(o)}</option>`).join("");el.value=[...el.options].some(o=>o.value===v)?v:""};
+  set($("#fs"),"كل الحالات","contact_status"); set($("#fa"),"كل المناطق","area");
+}
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+function cell(k,v){
+  if(!v) return "";
+  if(v==="مفيش") return '<span class="dim">مفيش</span>';
+  if(/^https?:\/\/\S+$/i.test(v)) return `<a href="${esc(v)}" target="_blank" rel="noopener">فتح اللينك</a>`;
+  if(COLS[K[k]][2]==="tel"){const p=dig(v).replace(/[\s\-()]/g,"");if(/^\+?\d{3,14}$/.test(p))return `<a href="tel:${esc(p)}" dir="ltr">${esc(dig(v))}</a>`}
+  return esc(v);
+}
+function render(){
+  const q=norm($("#q").value),fs=$("#fs").value,fa=$("#fa").value,T=today();
+  let all=rows.map(r=>({r,d:parseDate(r.followup)})).filter(x=>(!q||norm(x.r.name).includes(q))&&(!fs||x.r.contact_status===fs)&&(!fa||x.r.area===fa));
+  const due=all.filter(x=>x.d&&x.d<=T&&x.r.contact_status!=="رفض"&&!x.r.reject_reason).sort((a,b)=>a.d-b.d||a.r.row_no-b.r.row_no);
+  const bad=all.filter(x=>!x.d&&x.r.followup).length;
+  $("#c0").textContent="("+all.length+")";$("#c1").textContent="("+due.length+")";
+  const list=tab?due:all, ex=tab?1:0;
+  let h=`<table><thead><tr class="g"><th class="nm">&nbsp;</th>`+(ex?'<th class="g0">&nbsp;</th>':"");
+  GRP.forEach((g,gi)=>h+=`<th class="g${gi}" colspan="${g.e-g.s-(gi?0:1)}">${g.n}</th>`);
+  h+=`</tr><tr class="h"><th class="nm">اسم النشاط</th>`+(ex?"<th>التأخير</th>":"")+COLS.slice(1).map(c=>`<th>${esc(c[1])}</th>`).join("")+"</tr></thead><tbody>";
+  for(const x of list){
+    h+=`<tr><td class="nm" data-id="${x.r.id}">${esc(x.r.name)}</td>`;
+    if(ex){const n=Math.round((T-x.d)/864e5);h+=n===0?'<td class="today">النهاردة</td>':`<td class="late">متأخر ${n===1?"يوم":n===2?"يومين":n+(n<=10?" أيام":" يوم")}</td>`}
+    for(const c of COLS.slice(1)) h+=`<td>${cell(c[0],x.r[c[0]])}</td>`;
+    h+="</tr>";
+  }
+  h+="</tbody></table>";
+  $("#wrap").innerHTML=list.length?h:`<div class="empty">${tab?"مفيش حد مستحق متابعته النهاردة 👌":"مفيش نتايج بالبحث ده."}</div>`;
+  $("#info").textContent=tab?"الأقدم أولًا"+(bad?` — ${bad} صف ميعاده مش مفهوم`:""):"اضغط على اسم النشاط عشان تعدّله";
+}
+function go(n){tab=n;$("#t0").setAttribute("aria-selected",n===0);$("#t1").setAttribute("aria-selected",n===1);render()}
+$("#t0").onclick=()=>go(0);$("#t1").onclick=()=>go(1);
+["input","change"].forEach(e=>{$("#q").addEventListener(e,render);$("#fs").addEventListener(e,render);$("#fa").addEventListener(e,render)});
+$("#rf").onclick=load;
+$("#wrap").addEventListener("click",e=>{const t=e.target.closest("td.nm[data-id]");if(t)openEd(rows.find(r=>String(r.id)===t.dataset.id))});
+$("#nw").onclick=()=>openEd(null);
+
+function openEd(r){
+  editing=r; $("#et").textContent=r?r.name:"نشاط جديد"; $("#ems").textContent="";
+  let h="";
+  GRP.forEach((g,gi)=>{h+=`<h3 class="g${gi}">${g.n}</h3>`;
+    COLS.slice(g.s,g.e).forEach(c=>{const [k,l,t]=c,v=r?r[k]:(k==="contacted"?"لأ":k==="contact_status"?"لسه":"");
+      let f; const id="f_"+k;
+      if(t==="ta") f=`<textarea id="${id}">${esc(v)}</textarea>`;
+      else if(t==="date") f=`<input id="${id}" type="date" value="${esc(iso(v))}">`;
+      else if(t&&t.startsWith("sel:")){const o=t.slice(4).split(",");if(v&&!o.includes(v))o.push(v);f=`<select id="${id}">${o.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`}
+      else if(t==="dl") f=`<input id="${id}" list="d_${k}" value="${esc(v)}"><datalist id="d_${k}">${uniq(k).map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
+      else f=`<input id="${id}" value="${esc(v)}"${t==="tel"?' inputmode="tel"':""}>`;
+      h+=`<label for="${id}">${esc(l)}</label>${f}`});});
+  $("#fm").innerHTML=h; $("#fm").scrollTop=0; $("#ed").classList.add("on");
+}
+$("#ex").onclick=()=>$("#ed").classList.remove("on");
+$("#es").onclick=async()=>{
+  const row={}; COLS.forEach(c=>{row[c[0]]=$("#f_"+c[0]).value.trim()});
+  if(!row.name){$("#ems").textContent="لازم تكتب اسم النشاط.";return}
+  const b=$("#es"); b.disabled=true; b.textContent="بيتحفظ…";
+  try{
+    const j=await api({action:"save",row,...(editing?{id:editing.id}:{})});
+    if(editing) rows[rows.indexOf(editing)]=j.row; else rows.push(j.row);
+    $("#ed").classList.remove("on"); fill(); render(); msg(editing?"اتحفظ التعديل ✅":"اتضاف النشاط ✅",true); setTimeout(()=>msg(""),3500);
+  }catch(e){ if(e.message==="AUTH"){$("#ed").classList.remove("on");pw="";return login("كلمة السر غلط أو اتغيّرت.")} $("#ems").textContent=e.message+" (التعديل لسه ما اتحفظش)"; }
+  b.disabled=false; b.textContent="حفظ";
+};
+addEventListener("online",load);
+load();
+</script>
+</body>
+</html>
