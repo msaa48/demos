@@ -43,7 +43,7 @@ function prog(p,t){p=Math.max(0,Math.min(100,p));$('#bar').style.width=p+'%';$('
 const S={g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 if($('#url')){$('#url').value=S.g('url')||'https://pcvjfbhjjtihppcmrvhk.supabase.co';$('#key').value=S.g('key')||'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBjdmpmYmhqanRpaHBwY21ydmhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyOTc3ODUsImV4cCI6MjEwMzg3Mzc4NX0.-VgS-hh4lm3aV48BgDCU4Sponw3_P38qcYAljOqSgqM';}
 if($('#sv'))$('#sv').onclick=()=>{S.s('url',$('#url').value.trim());S.s('key',$('#key').value.trim());msg('اتحفظ ✓')};
-const MIMIC=!!$('#mm');const FPS=30,WASM="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm",
+const MIMIC=!!$('#mm'),SWAP=!!$('#sw');let EW=0,EH=0;const FPS=30,WASM="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm",
   FACE_MODEL="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
   POSE_MODEL="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
   SEG_MODEL="https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
@@ -67,7 +67,7 @@ async function realDetect(){
   if(!landmarker)landmarker=await FaceLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:FACE_MODEL},runningMode:"IMAGE",numFaces:1});
   const r=landmarker.detect(src);if(!r.faceLandmarks.length)throw new Error('مفيش وش واضح في الصورة');
   let seg=null;
-  try{
+  if(!SWAP)try{
     if(!segmenter)segmenter=await ImageSegmenter.createFromOptions(fileset,{baseOptions:{modelAssetPath:SEG_MODEL},runningMode:"IMAGE",outputConfidenceMasks:true,outputCategoryMask:false});
     const sr=segmenter.segment(src),ms=sr.confidenceMasks||[];
     seg=ms.map(m=>({arr:Float32Array.from(m.getAsFloat32Array()),w:m.width,h:m.height}));
@@ -125,7 +125,7 @@ function buildBg(A){
 
 async function loadFace(file){
   const im=new Image();im.src=URL.createObjectURL(file);await im.decode();
-  const OW=+$('#res').value||540;
+  const OW=+($('#res')&&$('#res').value)||(SWAP?720:540);
   W=OW;H=Math.min(Math.round(OW*4/3),Math.round(OW*im.naturalHeight/im.naturalWidth));H-=H%2;
   [cv,fx,src,srcP].forEach(c=>{c.width=W;c.height=H});sc.imageSmoothingQuality='high';sc.drawImage(im,0,0,W,H);
   const det=await (window.__detect?window.__detect(src):realDetect());
@@ -300,7 +300,7 @@ window.__v2={loadFace,resetState,update,paint,render,get cur(){return cur},set s
 /* ---------- التصدير الأوفلاين: WebCodecs + MP4 ---------- */
 let PB0=12,PBS=80;
 async function exportMp4(buf,total,rf){
-  rf=rf||render;const nch=buf?Math.min(2,buf.numberOfChannels):1,sr=buf?buf.sampleRate:48000;
+  rf=rf||render;const ew=EW||W,eh=EH||H,nch=buf?Math.min(2,buf.numberOfChannels):1,sr=buf?buf.sampleRate:48000;
   const cands=[
     {name:'H.264+AAC',v:'avc1.640028',mv:'avc',a:'mp4a.40.2',ma:'aac',ab:128e3},
     {name:'H.264+AAC (baseline)',v:'avc1.42001f',mv:'avc',a:'mp4a.40.2',ma:'aac',ab:128e3},
@@ -308,16 +308,16 @@ async function exportMp4(buf,total,rf){
   let pick=null;
   for(const c of cands){
     let vo=false,ao=false;
-    try{vo=(await VideoEncoder.isConfigSupported({codec:c.v,width:W,height:H,bitrate:6e6,framerate:FPS})).supported}catch(e){}
+    try{vo=(await VideoEncoder.isConfigSupported({codec:c.v,width:ew,height:eh,bitrate:6e6,framerate:FPS})).supported}catch(e){}
     if(buf){try{ao=(await AudioEncoder.isConfigSupported({codec:c.a,sampleRate:sr,numberOfChannels:nch,bitrate:c.ab})).supported}catch(e){}}else ao=true;
     log(`${c.name}: فيديو ${vo?'✓':'✗'} صوت ${buf?(ao?'✓':'✗'):'بدون'}`);
     if(vo&&ao){pick=c;break}
   }
   if(!pick)return null;
-  const vc={codec:pick.v,width:W,height:H,bitrate:6e6,framerate:FPS},acfg={codec:pick.a,sampleRate:sr,numberOfChannels:nch,bitrate:pick.ab};
+  const vc={codec:pick.v,width:ew,height:eh,bitrate:6e6,framerate:FPS},acfg={codec:pick.a,sampleRate:sr,numberOfChannels:nch,bitrate:pick.ab};
   let MX=null;for(const u of ['https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm','https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs']){try{MX=await import(u);break}catch(e){log('تحميل المكتبة فشل: '+u)}}
   if(!MX)throw new Error('مكتبة MP4 مش اتحملت');const {Muxer,ArrayBufferTarget}=MX;
-  const target=new ArrayBufferTarget(),mux=new Muxer({target,video:{codec:pick.mv,width:W,height:H},...(buf?{audio:{codec:pick.ma,numberOfChannels:nch,sampleRate:sr}}:{}),fastStart:'in-memory'});
+  const target=new ArrayBufferTarget(),mux=new Muxer({target,video:{codec:pick.mv,width:ew,height:eh},...(buf?{audio:{codec:pick.ma,numberOfChannels:nch,sampleRate:sr}}:{}),fastStart:'in-memory'});
   let err=null;
   const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>err=e});ve.configure(vc);
   let ae=null;if(buf){ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>err=e});ae.configure(acfg)}
@@ -326,9 +326,9 @@ async function exportMp4(buf,total,rf){
     for(let c=0;c<nch;c++)data.set(buf.getChannelData(c).subarray(pos,pos+n),c*n);
     const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:nch,timestamp:Math.round(pos/sr*1e6),data});
     ae.encode(ad);ad.close();while(ae.encodeQueueSize>30)await tick()}
-  const t0=performance.now();let lastLog=-1;log(`بدء رندر ${total} فريم (${W}×${H}) بترميز ${pick.name}`);
+  const t0=performance.now();let lastLog=-1;log(`بدء رندر ${total} فريم (${ew}×${eh}) بترميز ${pick.name}`);
   for(let i=0;i<total;i++){
-    if(err)throw err;rf(i,1/FPS);
+    if(err)throw err;await rf(i,1/FPS);
     const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});
     ve.encode(fr,{keyFrame:i%FPS===0});fr.close();
     while(ve.encodeQueueSize>6)await new Promise(r=>setTimeout(r,4));
@@ -366,16 +366,17 @@ function rot3inv(p,pv,hy,hp,hr){const dx=p[0]-pv[0],dy=p[1]-pv[1],dz=p[2]-pv[2];
   c=Math.cos(hy);s=-Math.sin(hy);return [pv[0]+x*c+z2*s,pv[1]+y2,pv[2]-x*s+z2*c]}
 function anglesOf(g){const eR=g(33),eL=g(263),fo=g(10),ch=g(152);
   return {roll:Math.atan2(eL[1]-eR[1],eL[0]-eR[0]),yaw:Math.atan2(eL[2]-eR[2],Math.hypot(eL[0]-eR[0],eL[1]-eR[1])),pitch:Math.atan2(ch[2]-fo[2],ch[1]-fo[1])}}
-async function trackRef(file,cap,onp){
+function seekTo(v,t){return new Promise(r=>{const to=setTimeout(r,4000);v.onseeked=()=>{clearTimeout(to);setTimeout(r,0)};v.currentTime=Math.max(.001,t)})}
+async function trackRef(file,cap,onp,noPose){
   if(window.__trackRef)return window.__trackRef(file,cap,onp);
   if(!fileset)fileset=await FilesetResolver.forVisionTasks(WASM);
   const fl=await FaceLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:FACE_MODEL},runningMode:"VIDEO",numFaces:1});
-  let pl=null;try{pl=await PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:POSE_MODEL},runningMode:"VIDEO",numPoses:1})}catch(e){log('تتبع الجسم مش متاح (هنستنتج حركة الكتف من الرأس): '+(e.message||e))}
+  let pl=null;if(!noPose)try{pl=await PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:POSE_MODEL},runningMode:"VIDEO",numPoses:1})}catch(e){log('تتبع الجسم مش متاح (هنستنتج حركة الكتف من الرأس): '+(e.message||e))}
   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);
   await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('مش قادر أفتح الفيديو المرجعي'))});
   const dur=Math.min(v.duration,cap),n=Math.floor(dur*FPS),L=new Float32Array(n*478*3),ok=new Uint8Array(n),PS=pl?new Float32Array(n*4):null,pok=new Uint8Array(n);
   for(let i=0;i<n;i++){
-    await new Promise(r=>{const to=setTimeout(r,4000);v.onseeked=()=>{clearTimeout(to);r()};v.currentTime=Math.max(.001,i/FPS)});
+    await seekTo(v,i/FPS);
     const ts=i*40+1,r=fl.detectForVideo(v,ts);
     if(r.faceLandmarks&&r.faceLandmarks.length){const a=r.faceLandmarks[0];for(let k=0;k<478;k++){const o=(i*478+k)*3;L[o]=a[k].x;L[o+1]=a[k].y;L[o+2]=a[k].z}ok[i]=1}
     if(pl){try{const pr=pl.detectForVideo(v,ts),p=pr.landmarks&&pr.landmarks[0];if(p){PS[i*4]=p[11].x;PS[i*4+1]=p[11].y;PS[i*4+2]=p[12].x;PS[i*4+3]=p[12].y;pok[i]=1}}catch(e){}}
@@ -450,9 +451,77 @@ function warpMimic(M,i){
 function renderMimic(M){return (i)=>{i=Math.min(i,M.n-1);paintQ(i/FPS,warpMimic(M,i),{x:M.tX[i],y:M.tY[i],r:M.tR[i],zm:M.zm})}}
 window.__mimic={trackRef,buildMimic,warpMimic,renderMimic,rot3,rot3inv,anglesOf,get P0(){return P0},get Z(){return Z},get fh(){return fh}};
 
+/* ---------- وش مكان وش: بدّل الوش في الفيديو المرجعي بوشك ---------- */
+const SKIN=[205,425,50,280,9,151,117,346,101,330,4,195];
+let tri478=null,hisM=null;
+const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+function patchMean(c2,pts,r){let R=0,G=0,B=0,n=0;
+  for(const i of SKIN){const x=Math.round(pts[i][0]),y=Math.round(pts[i][1]);if(x<r||y<r||x>=c2.canvas.width-r||y>=c2.canvas.height-r)continue;
+    const d=c2.getImageData(x-r,y-r,2*r+1,2*r+1).data;for(let k=0;k<d.length;k+=4){R+=d[k];G+=d[k+1];B+=d[k+2];n++}}
+  return n?[R/n,G/n,B/n]:null}
+function prepareSwap(){tri478=d3.Delaunay.from(P0.slice(0,478)).triangles;hisM=patchMean(sc,P0,3)||[150,120,100]}
+function fixTrack(tr){ // نملا الفريمات اللي مفيهاش وش من أقرب فريم، وننعّم
+  const {n,L,ok}=tr;let first=ok.indexOf(1);if(first<0)throw new Error('الوش مش واضح في الفيديو المرجعي');
+  let last=first;const fill=new Uint8Array(n);for(let i=0;i<n;i++){if(ok[i])last=i;else{L.copyWithin(i*478*3,last*478*3,(last+1)*478*3);fill[i]=1}}
+  for(let i=0;i<first;i++){L.copyWithin(i*478*3,first*478*3,(first+1)*478*3);fill[i]=1}
+  smooth3(L,n,0,1);
+  // قرب الفريمات المفقودة: لو بعيد عن آخر وش حقيقي أكتر من 8 فريم، ما نبدّلش
+  const dist=new Int16Array(n).fill(999);let d0=999;for(let i=0;i<n;i++){d0=ok[i]?0:d0+1;dist[i]=d0}d0=999;for(let i=n-1;i>=0;i--){d0=ok[i]?0:d0+1;dist[i]=Math.min(dist[i],d0)}
+  tr.near=dist;return tr}
+function makeSwap(v,tr,EWd,EHd,wm){
+  const fl=mkc(EWd,EHd),flx=fl.getContext('2d',{willReadFrequently:true}),mk=mkc(EWd,EHd),mkx=mk.getContext('2d'),
+    sm=mkc(Math.round(EWd/4),Math.round(EHd/4)),smx=sm.getContext('2d',{willReadFrequently:true});
+  let gain=[1,1,1],first=true;
+  return async(i)=>{
+    i=Math.min(i,tr.n-1);await seekTo(v,i/FPS);
+    ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.drawImage(v,0,0,EWd,EHd);
+    const go=(i*478)*3;if(tr.near[i]<=8){
+      const Q=new Array(478);for(let k=0;k<478;k++)Q[k]=[tr.L[go+k*3]*EWd,tr.L[go+k*3+1]*EHd];
+      const zq=k=>tr.L[go+k*3+2]*EWd,ang=anglesOf(k=>[Q[k][0],Q[k][1],zq(k)]),
+        fade=clamp((.95-Math.abs(ang.yaw))/.3)*clamp((.9-Math.abs(ang.pitch))/.3)*(tr.near[i]?clamp(1-tr.near[i]/9):1);
+      if(fade>.02){
+        const fq=Math.hypot(Q[10][0]-Q[152][0],Q[10][1]-Q[152][1]);
+        // لون جلد الفيديو المرجعي
+        smx.drawImage(v,0,0,sm.width,sm.height);const rm=patchMean(smx,Q.map(p=>[p[0]/4,p[1]/4]),2);
+        if(rm){const tg=[0,1,2].map(k=>clamp(rm[k]/Math.max(1,hisM[k]),.5,1.8));gain=first?tg:gain.map((g,k)=>g*.8+tg[k]*.2);first=false}
+        // وشك متشوّه على هندسة وش المرجع
+        flx.setTransform(1,0,0,1,0,0);flx.clearRect(0,0,EWd,EHd);
+        for(let t=0;t<tri478.length;t+=3){const a=tri478[t],b=tri478[t+1],c=tri478[t+2],s0=P0[a],s1=P0[b],s2=P0[c];let d0=Q[a],d1=Q[b],d2=Q[c];
+          const x1=s1[0]-s0[0],y1=s1[1]-s0[1],x2=s2[0]-s0[0],y2=s2[1]-s0[1],det=x1*y2-y1*x2;if(Math.abs(det)<1e-6)continue;
+          const A=((d1[0]-d0[0])*y2-y1*(d2[0]-d0[0]))/det,C=(x1*(d2[0]-d0[0])-(d1[0]-d0[0])*x2)/det,B=((d1[1]-d0[1])*y2-y1*(d2[1]-d0[1]))/det,D=(x1*(d2[1]-d0[1])-(d1[1]-d0[1])*x2)/det,
+            E=d0[0]-A*s0[0]-C*s0[1],F=d0[1]-B*s0[0]-D*s0[1],cx=(d0[0]+d1[0]+d2[0])/3,cy=(d0[1]+d1[1]+d2[1])/3;
+          const ex=p=>{const dx=p[0]-cx,dy=p[1]-cy,l=Math.hypot(dx,dy)||1;return [p[0]+dx/l*.7,p[1]+dy/l*.7]};d0=ex(d0);d1=ex(d1);d2=ex(d2);
+          flx.save();flx.beginPath();flx.moveTo(d0[0],d0[1]);flx.lineTo(d1[0],d1[1]);flx.lineTo(d2[0],d2[1]);flx.closePath();flx.clip();flx.setTransform(A,B,C,D,E,F);
+          const bx=Math.min(s0[0],s1[0],s2[0])-2,by=Math.min(s0[1],s1[1],s2[1])-2,bw=Math.max(s0[0],s1[0],s2[0])-bx+2,bh=Math.max(s0[1],s1[1],s2[1])-by+2;
+          flx.drawImage(src,bx,by,bw,bh,bx,by,bw,bh);flx.restore()}
+        // مطابقة الإضاءة
+        let x0=EWd,y0=EHd,x1=0,y1=0;for(const p of Q){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])}
+        x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(EWd,Math.ceil(x1));y1=Math.min(EHd,Math.ceil(y1));
+        if(x1>x0&&y1>y0){const id=flx.getImageData(x0,y0,x1-x0,y1-y0),dd=id.data;
+          for(let k=0;k<dd.length;k+=4){if(!dd[k+3])continue;dd[k]=Math.min(255,dd[k]*gain[0]);dd[k+1]=Math.min(255,dd[k+1]*gain[1]);dd[k+2]=Math.min(255,dd[k+2]*gain[2])}
+          flx.putImageData(id,x0,y0)}
+        // القناع: بيضاوي الوش بحافة ناعمة، وداخل الفم الحقيقي بيفضل من الفيديو
+        let cx=0,cy=0;for(const k of OVAL){cx+=Q[k][0];cy+=Q[k][1]}cx/=OVAL.length;cy/=OVAL.length;
+        mkx.setTransform(1,0,0,1,0,0);mkx.globalCompositeOperation='source-over';mkx.clearRect(0,0,EWd,EHd);
+        try{mkx.filter=`blur(${Math.max(1.5,fq*.035)}px)`}catch(e){}
+        mkx.fillStyle='#fff';mkx.beginPath();OVAL.forEach((k,j)=>{const x=cx+(Q[k][0]-cx)*.94,y=cy+(Q[k][1]-cy)*.93;j?mkx.lineTo(x,y):mkx.moveTo(x,y)});mkx.closePath();mkx.fill();
+        mkx.filter='none';
+        const gap=Q[14][1]-Q[13][1];
+        if(gap>fq*.015){const mcx=(Q[78][0]+Q[308][0])/2,mcy=(Q[13][1]+Q[14][1])/2;try{mkx.filter='blur(1.5px)'}catch(e){}
+          mkx.globalCompositeOperation='destination-out';mkx.beginPath();
+          IU.concat(IL).forEach((k,j)=>{const x=mcx+(Q[k][0]-mcx)*.9,y=mcy+(Q[k][1]-mcy)*.8;j?mkx.lineTo(x,y):mkx.moveTo(x,y)});mkx.closePath();mkx.fill();
+          mkx.globalCompositeOperation='source-over';mkx.filter='none'}
+        flx.globalCompositeOperation='destination-in';flx.drawImage(mk,0,0);flx.globalCompositeOperation='source-over';
+        ctx.globalAlpha=fade;ctx.drawImage(fl,0,0);ctx.globalAlpha=1}
+    }
+    if(wm){ctx.font=`${Math.max(12,Math.round(EHd*.022))}px sans-serif`;ctx.direction='rtl';ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillStyle='rgba(255,255,255,.85)';ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=4;ctx.fillText('مولَّد بالذكاء الاصطناعي',EWd*.97,EHd*.985);ctx.shadowBlur=0;ctx.textAlign='left'}
+  };
+}
+window.__swap={prepareSwap,fixTrack,makeSwap,trackRef};
+
 /* ---------- الأزرار ---------- */
 $('#img').onchange=async e=>{try{prog(0);msg('جارٍ قراءة الوش وفصل الخلفية…');await loadFace(e.target.files[0]);msg('الوش جاهز ✓')}catch(x){msg('خطأ: '+(x.message||x))}};
-$('#res').onchange=()=>{if($('#img').files[0])$('#img').onchange({target:$('#img')})};
+if($('#res'))$('#res').onchange=()=>{if($('#img').files[0])$('#img').onchange({target:$('#img')})};
 let lastFile=null;
 $('#sh').onclick=async()=>{try{await navigator.share({files:[lastFile]})}catch(e){log('المشاركة: '+(e.message||e))}};
 function showResult(blob){
@@ -464,12 +533,35 @@ function showResult(blob){
 }
 async function runJob(body){ // body: async()=>blob
   T0=performance.now();$('#log').textContent='';prog(0,'بدء…');log('بدء المعالجة');
-  const btn=$(MIMIC?'#mm':'#pl');btn.disabled=true;$('#dl').style.display='none';$('#sh').style.display='none';let wl=null;
+  const btn=$(SWAP?'#sw':MIMIC?'#mm':'#pl');btn.disabled=true;$('#dl').style.display='none';$('#sh').style.display='none';let wl=null;
   try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
   try{showResult(await body())}catch(x){console.error(x);msg('خطأ: '+(x.message||x))}
   finally{btn.disabled=false;try{wl?.release()}catch(e){}}
 }
-if(MIMIC){
+if(SWAP){
+$('#sw').onclick=async()=>{
+  if(!P0)return msg('ارفع صورتك الأول');const rf=$('#ref').files[0];if(!rf)return msg('اختار الفيديو المرجعي');const CAP=30;
+  await runJob(async()=>{
+    prog(1,'تحضير وشك…');prepareSwap();await tick();
+    const tr=await trackRef(rf,CAP,p=>prog(2+p*28,`تتبع وش الفيديو ${Math.round(p*100)}%`),true);
+    let okc=0;for(let i=0;i<tr.n;i++)okc+=tr.ok[i];
+    log(`الفيديو المرجعي: ${tr.vw}×${tr.vh}، ${tr.n} فريم (${tr.dur.toFixed(1)} ث)، الوش اتتبّع في ${okc} فريم`);
+    if(okc<tr.n*.5)throw new Error('الوش مش واضح في معظم الفيديو المرجعي — جرّب فيديو بوش واضح وإضاءة كويسة');
+    fixTrack(tr);
+    let buf=null,ac=null;
+    try{ac=new AudioContext({sampleRate:48000});const full=await ac.decodeAudioData(await rf.arrayBuffer()),len=Math.min(full.length,Math.round(tr.n/FPS*full.sampleRate));
+      buf=ac.createBuffer(Math.min(2,full.numberOfChannels),len,full.sampleRate);for(let c=0;c<buf.numberOfChannels;c++)buf.copyToChannel(full.getChannelData(c).subarray(0,len),c);
+      log(`صوت الفيديو المرجعي: ${buf.duration.toFixed(1)} ثانية`)}catch(e){log('مقدرتش أقرا صوت الفيديو المرجعي، هيطلع من غير صوت: '+(e.message||e));buf=null}
+    const sc0=Math.min(1,720/tr.vw);EW=Math.round(tr.vw*sc0/2)*2;EH=Math.round(tr.vh*sc0/2)*2;cv.width=EW;cv.height=EH;
+    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(rf);
+    await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('مش قادر أفتح الفيديو المرجعي'))});
+    const fn=makeSwap(v,tr,EW,EH,$('#wm')?$('#wm').checked:true);PB0=34;PBS=60;
+    if(!(window.VideoEncoder&&(window.AudioEncoder||!buf)))throw new Error('المتصفح ده مش بيدعم الترميز المطلوب (WebCodecs)');
+    const blob=await exportMp4(buf,tr.n,fn);if(!blob)throw new Error('مفيش ترميز فيديو مدعوم في المتصفح ده');
+    try{ac&&ac.close()}catch(e){}return blob;
+  });
+};
+}else if(MIMIC){
 $('#mm').onclick=async()=>{
   if(!P0)return msg('ارفع صورتك الأول');const rf=$('#ref').files[0];if(!rf)return msg('اختار الفيديو المرجعي');
   const strength=+$('#str').value||.85,CAP=30;
