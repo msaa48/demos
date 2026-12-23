@@ -16,7 +16,12 @@
 function placeSlots(imgs){
  const go=()=>{
   const lib=document.getElementById("lib"),ask=document.getElementById("ask")?.closest(".box"),main=document.querySelector("body>main");
-  if(!lib&&!ask)return false;
+  const hero=document.querySelector("body>section.hero");
+  if(!lib&&!ask){ // الشكل العادي (سنتر من غير تصميم، والعقارات)
+   if(!hero||!main||(typeof SITE!=="undefined"&&SITE.design))return false;
+   for(const i of imgs){const k=i.dataset.slot,a=[...main.children].filter(e=>e.tagName!=="IMG");i.style.borderRadius="14px";
+    if(k==="top")main.prepend(i);else if(k==="banner"&&a.length>1)a[Math.floor((a.length-1)/2)].after(i);else main.append(i)}
+   return true}
   const n=+((lib||main).className.match(/(?:sk|d)(\d+)/)||[])[1]||0;
   for(const i of imgs){
    const k=i.dataset.slot;
