@@ -5,7 +5,34 @@ const text=u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.text():null).catch(()=>
 let T=await json("types.json"),pw="",P=$("#pn");
 $("#L").innerHTML=T.map(t=>`<a href="${t.dir}/">${esc(t.name)}</a>`).join("");
 const call=b=>fetch(API+"hub-admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,...b})}).then(r=>r.json()).catch(()=>({error:"مفيش اتصال"}));
-const view=h=>{P.oninput=P.onchange=P.onclick=null;P.style.bottom="0";P.innerHTML='<button id="x">إغلاق</button>'+(pw||saved().length?'<button id="fg">خروج</button>':"")+h+'<p id="m"></p>';$("#x").onclick=()=>P.style.display="none";if($("#fg"))$("#fg").onclick=()=>{store([]);pw="";P.style.display="none"}};
+// شكل الترس (مش بيلمس الصفحة الرئيسية ولا الديموهات)
+document.head.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap"><style>
+#pn{background:#f3f5f9;color:#12213a;font-family:Tajawal,system-ui,sans-serif;padding:0 14px 24px;max-width:560px;margin:auto}
+#pn :is(input,select,textarea){background:#fff;border:1px solid #c9d1df;border-radius:10px;color:#12213a;min-height:46px}
+#pn input[type=checkbox]{min-height:0;width:20px!important;height:20px}
+#pn button{background:#fff;border:1px solid #c9d1df;border-radius:10px;color:#12213a;font-weight:500;min-height:46px;cursor:pointer}
+#pn :is(button,input,select,textarea,summary):focus-visible{outline:3px solid #f2a93b;outline-offset:1px}
+#pn label{display:block;margin:10px 0 0;font-weight:500}
+#pn fieldset{background:#fff;border:1px solid #dde3ee;border-radius:12px;margin:10px 0;min-width:0}
+#pn .top{position:sticky;top:0;z-index:3;display:flex;gap:8px;align-items:center;background:#12213a;color:#fff;margin:0 -14px 12px;padding:8px 12px}
+#pn .top h3{flex:1;margin:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pn .top button{width:auto;margin:0;background:transparent;border-color:#ffffff4d;color:#fff;min-height:40px;padding:6px 12px}
+#pn h4{margin:18px 0 4px}
+#pn .nav{display:flex;justify-content:space-between;align-items:center;text-align:start;min-height:56px;font-size:18px}
+#pn .nav::after{content:"‹";font-size:24px;color:#8591a8}
+#pn .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#pn .main,#pn #go,#pn #in,#pn #cp{background:#1d3a6e;border-color:#1d3a6e;color:#fff;font-weight:800}
+#pn #go{position:sticky;bottom:8px;z-index:1;background:#f2a93b;border-color:#f2a93b;color:#12213a;min-height:54px;box-shadow:0 4px 14px #12213a40}
+#pn summary{padding:12px 4px;cursor:pointer;font-weight:800}
+#pn #m{position:sticky;bottom:70px;z-index:2;background:#fff;border-radius:10px;padding:10px;box-shadow:0 2px 12px #12213a33;overflow-wrap:anywhere}
+#pn #m:empty{display:none}
+#pn #bar :is(select,button){min-height:34px}
+#pn [hidden]{display:none!important}
+</style>`);
+const view=h=>{P.oninput=P.onchange=P.onclick=null;P.style.bottom="0";P.scrollTop=0;
+ P.innerHTML='<div class="top"><h3>الإدارة</h3>'+(pw||saved().length?'<button id="fg">خروج</button>':"")+'<button id="x">إغلاق</button></div>'+h+'<p id="m" role="status"></p>';
+ const bar=P.querySelector(".top"),b=P.querySelector("#back");if(b){const t=P.querySelector(":scope>h3");if(t){bar.querySelector("h3").replaceWith(t)}b.textContent="→ رجوع";bar.prepend(b)}
+ $("#x").onclick=()=>P.style.display="none";if($("#fg"))$("#fg").onclick=()=>{store([]);pw="";P.style.display="none"}};
 const say=t=>$("#m").textContent=t,opt=a=>a.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join("");
 const KEY="demos_pw_list",saved=()=>{try{const a=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(a)?a.filter(x=>x&&typeof x==="string"):[]}catch{return[]}},store=a=>{try{a.length?localStorage.setItem(KEY,JSON.stringify(a.slice(0,5))):localStorage.removeItem(KEY)}catch{}};
 const login=async p=>{pw=p;const j=await call({action:"check"});if(j.ok&&j.push){store([p,...saved().filter(x=>x!==p)]);return{ok:1}}pw="";if(j.error==="كلمة السر غلط")store(saved().filter(x=>x!==p));return j};
@@ -16,7 +43,7 @@ $("#g").onclick=async()=>{P.style.display="block";if(pw)return home();let note="
 const page=(title,body)=>`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head><body>${body}</body></html>\n`;
 const openPrivate=()=>{const go=()=>window.privateUI({view,say,call,API,pw,json,esc,home});if(window.privateUI)return go();const e=document.createElement("script");e.src="private.js?v=6";e.onload=go;e.onerror=()=>say("التحميل فشل");document.head.append(e)};
 function home(){
- view(`<h3>📇 المتابعة</h3><button id="ld">📇 قاعدة الأنشطة</button><h3>🎨 الديموهات</h3>${T.map((t,i)=>`<button data-i="${i}">${esc(t.name)}</button>`).join("")}<h3>🛠 أدوات</h3><button id="keys">🔑 مفاتيح الذكاء الاصطناعي</button><button id="ar">🗄 الأرشيف</button><details><summary>➕ إضافة نوع نشاط جديد</summary><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><textarea id="tr" rows="4" placeholder="قواعد المساعد: العميل ده مين؟ يسأله عن إيه؟ وممنوع يقول إيه؟"></textarea><button id="ta">ضيف النوع</button></details>`);
+ view(`<h4>الديموهات</h4>${T.map((t,i)=>`<button class="nav" data-i="${i}">${esc(t.name)}</button>`).join("")}<h4>المتابعة</h4><button class="nav" id="ld">قاعدة الأنشطة</button><h4>أدوات</h4><div class="two"><button id="keys">🔑 مفاتيح الذكاء</button><button id="ar">🗄 الأرشيف</button></div><details><summary>➕ إضافة نوع نشاط جديد</summary><input id="tn" placeholder="نوع نشاط جديد (مثلاً: عيادات)"><input id="td" placeholder="اسمه بالإنجليزي (clinics)"><textarea id="tr" rows="4" placeholder="قواعد المساعد: العميل ده مين؟ يسأله عن إيه؟ وممنوع يقول إيه؟"></textarea><button id="ta">ضيف النوع</button></details>`);
  $("#ar").onclick=()=>archive();
  P.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>type(T[b.dataset.i]));
  $("#keys").onclick=keys;
@@ -65,7 +92,11 @@ async function list(t){
 async function type(t){
  if(t.kind==="private")return openPrivate();
  view("<p>بحمّل...</p>");const L=await list(t).catch(()=>null);if(!L)return say("التحميل فشل، جرّب تاني");
- view(`<button id="back">رجوع</button><h3>${esc(t.name)}</h3><select id="old">${opt([["","➕ ديمو جديد"],...L])}</select><button id="open">افتح</button><hr><label>قواعد المساعد (لكل ديموهات ${esc(t.name)})<textarea id="rules" rows="7">${esc(t.rules)}</textarea></label><button id="sr">احفظ القواعد</button>`);
+ view(`<button id="back">رجوع</button><h3>${esc(t.name)}</h3><button class="main" id="nw">➕ ديمو جديد</button><input id="q" type="search" placeholder="دوّر باسم الديمو (${L.length})"><div id="dl"></div><select id="old" hidden>${opt([["","➕ ديمو جديد"],...L])}</select><button id="open" hidden>افتح</button><details><summary>قواعد المساعد</summary><label>قواعد المساعد (لكل ديموهات ${esc(t.name)})<textarea id="rules" rows="7">${esc(t.rules)}</textarea></label><button id="sr">احفظ القواعد</button></details>`);
+ const go=v=>{$("#old").value=v;$("#open").click()},fill=()=>{const q=$("#q").value.trim().toLowerCase(),box=$("#dl");box.textContent="";
+  L.filter(x=>(x[1]+" "+x[0]).toLowerCase().includes(q)).forEach(([v,n])=>{const b=document.createElement("button");b.className="nav";b.textContent=n;b.onclick=()=>go(v);box.append(b)});
+  if(!box.children.length)box.textContent="مفيش ديمو بالاسم ده"};
+ $("#q").oninput=fill;$("#nw").onclick=()=>go("");fill();
  $("#sr").onclick=async()=>{const rules=$("#rules").value.trim(),next=JSON.parse(await fresh("types.json").catch(()=>JSON.stringify(T))).map(x=>x.dir===t.dir?{...x,rules}:x);say("بحفظ...");const j=await call({action:"publish",files:[{path:"types.json",content:JSON.stringify(next,null,1)}]});if(!j.ok)return say(j.error);T=next;t.rules=rules;say("اتحفظت ✅ المساعد بياخدها في خلال 5 دقايق تقريبًا")};
  $("#back").onclick=home;$("#open").onclick=()=>edit(t,$("#old").value,L).catch(e=>say("مقدرتش أفتحه: "+e.message));
 }
@@ -84,12 +115,14 @@ async function edit(t,slug,L){
  const V=UI.vars||{},C=[["n","اللون الأساسي","#1d3a6e"],["n2","اللون الأغمق","#12254a"],["gd","لون التمييز","#f2a93b"]].map(([k,n,d])=>[k,n,/^#[0-9a-f]{6}$/i.test(V[k])?V[k]:d]);
  const extra=menu?"":`${[["short","الاسم القصير (اللوجو)",UI.short],["sub","الوصف تحت الاسم",UI.sub],["chips","الشرائح (مفصولة بفاصلة)",(UI.chips||[]).join("، ")],...(re?[["phone2","تليفون تاني",S.phone2]]:[])].map(([k,n,v])=>`<label>${n}<input id="x_${k}" value="${esc(v)}"></label>`).join("")}
  ${C.map(([k,n,v])=>`<label>${n}<input type="color" id="c_${k}" value="${v}" style="height:44px"></label>`).join("")}${re?`<label>التصميم<select id="design">${opt([["","زي ما هو"],["0","العادي"],...Array.from({length:THEMES.count},(_,i)=>[i+1,"تصميم "+(i+1)])])}</select></label>`:""}`;
- view(`<button id="back">رجوع</button><label style="position:sticky;top:-16px;display:block;background:#ffe9a8;padding:10px;z-index:1"><input type="checkbox" id="pv" style="width:auto"> معاينة حية وأنا بكتب</label>${slug?"":'<input id="slug" placeholder="اسم اللينك بالإنجليزي (اختياري)">'}${fields.map(([k,n])=>`<label>${n}${k==="pickup"?`<select id="f_${k}">${opt([["","مش محدد"],["متاح","متاح"],["غير متاح","غير متاح"]])}</select>`:`<input id="f_${k}" value="${esc(S[k])}">`}</label>`).join("")}
+ view(`<button id="back">رجوع</button><h3>${esc(slug?S.name:"ديمو جديد")}</h3><label style="position:sticky;top:56px;display:block;background:#ffe9a8;padding:10px;z-index:1"><input type="checkbox" id="pv" style="width:auto"> معاينة حية وأنا بكتب</label>${slug?"":'<input id="slug" placeholder="اسم اللينك بالإنجليزي (اختياري)">'}${fields.map(([k,n])=>`<label>${n}${k==="pickup"?`<select id="f_${k}">${opt([["","مش محدد"],["متاح","متاح"],["غير متاح","غير متاح"]])}</select>`:`<input id="f_${k}" value="${esc(S[k])}">`}</label>`).join("")}
  ${menu?`<label>اللون الأساسي<span style="display:flex;gap:6px"><input type="color" class="mc" id="mc_p" style="height:44px;opacity:.35"><button type="button" class="mcx" data-k="p">مسح</button></span></label><label>لون الخلفية<span style="display:flex;gap:6px"><input type="color" class="mc" id="mc_bg" style="height:44px;opacity:.35"><button type="button" class="mcx" data-k="bg">مسح</button></span></label><label>لون أخضر (عناوين الأقسام)<span style="display:flex;gap:6px"><input type="color" class="mc" id="mc_g" style="height:44px;opacity:.35"><button type="button" class="mcx" data-k="g">مسح</button></span></label>${[["fg","لون الكتابة"],["bt","لون كتابة الأزرار"],["cb","خلفية الكروت والفقاعات"],["ct","كتابة الكروت والفقاعات"]].map(([k,n])=>`<label>${n}<span style="display:flex;gap:6px"><input type="color" class="mc" id="mc_${k}" style="height:44px;opacity:.35"><button type="button" class="mcx" data-k="${k}">مسح</button></span></label>`).join("")}<label>ثيم جاهز (يملا كل الألوان)<select id="preset">${opt([["","اختار ثيم"],...["ناري","ليلي ذهبي","طازة","بحري","وردي حلو"].map((x,i)=>[i,x])])}</select></label>${[["homeShape","شكل الرئيسية",[["","صورة كاملة"],["card","صورة في برواز"],["circle","صورة دايرة"],["glass","زراير شفافة على الصورة"]]],["askShape","شكل المساعد",[["","كلاسيك"],["center","لوجو في النص"],["simple","بسيط"]]],["btnShape","شكل الأزرار",[["","زي التصميم"],["round","مدوّر"],["soft","حواف ناعمة"],["square","مربع"]]]].map(([k,n,o])=>`<label>${n}<select id="s_${k}">${opt(o)}</select></label>`).join("")}<label>لون أصفر (أزرار + و−)<span style="display:flex;gap:6px"><input type="color" class="mc" id="mc_y" style="height:44px;opacity:.35"><button type="button" class="mcx" data-k="y">مسح</button></span></label><small>اللون الباهت معناه مش مفعّل: الصفحة بتفضل بألوان التصميم. دوس على اللون عشان تفعّله، و«مسح» عشان ترجّعه.</small><label>تصميم المكتبة<select id="lib">${opt([["","بدون (الشكل الحالي)"],["1","١. الطلب الخاطف"],["2","٢. الكاشير"],["3","٣. ٣ خطوات"],["4","٤. ابحث واطلب"],["5","٥. الوجبات الأول"],["6","٦. سفرة البيت"],["7","٧. المنيو المطبوع"],["8","٨. قارن واختار"],["9","٩. على قد ميزانيتك"],["10","١٠. عزومة"],["11","١١. الفاترينة"],["12","١٢. حكايات"],["13","١٣. ألبوم الصور"],["14","١٤. كوّن علبتك"],["15","١٥. تورتة المناسبة"],["16","١٦. طلبك المعتاد"],["17","١٧. سخن ولا ساقع"],["18","١٨. على الترابيزة"],["19","١٩. اسأل الأول"],["20","٢٠. تعالى اقعد"]])}</select></label><label>الستايل<select id="style">${opt([["list","قايمة"],["grid","كروت"],["classic","كلاسيك"]])}</select></label><label><input type="checkbox" id="live" style="width:auto" ${S.live?"checked":""}> تشغيل فعلي (الزر يفتح واتساب الحقيقي، والرقم مؤكد)</label>`:""}
  ${extra}${t.kind==="education"?`<label>تصميم المكتبة<select id="elib">${opt([["","بدون (الشكل الحالي)"],...["الصفوف أولًا","دليل المدرسين","جدول المجموعات","يناسب وقتي","المواد","رحلة الحجز","اسأل السنتر","لوحة الإعلانات","مقارنة المجموعات","زيارة السنتر",...["صفك إيه","مواعيد الأسبوع","عن المدرس","يناسب أيامك","المواد","خطوات الحجز","اسأل المدرس","إعلانات","قارن المجموعات","احجز واستفسر"].map(x=>"مدرس: "+x)].map((x,i)=>[i+21,i+21+". "+x])])}</select></label><label>المجموعات (سطر لكل مجموعة)<textarea id="grp" rows="6" placeholder="المادة | الصف | المدرس | الأيام | الميعاد | السعر"></textarea></label><label>الإعلانات (سطر لكل إعلان)<textarea id="ads" rows="3"></textarea></label>`:""}<div id="it"></div><button id="add">+ ${menu?"قسم":"عنصر"}</button>
  <label>اللوجو<input type="file" id="logo" accept="image/*"></label><label>الصورة الرئيسية<input type="file" id="hero" accept="image/*"></label><label>صورة تحت الهيدر<input type="file" id="top" accept="image/*"></label><label>بانر عريض بين الأقسام<input type="file" id="banner" accept="image/*"></label><label>صورة آخر الصفحة<input type="file" id="end" accept="image/*"></label><label>صور النشاط<input type="file" id="gal" accept="image/*" multiple></label><div id="imgs"></div>${menu?'<fieldset><b>صور الأصناف</b><select id="pn_i"></select><input type="file" id="pn_f" accept="image/*"><div id="pn_l"></div></fieldset>':""}
  <button id="go">احفظ وانشر</button>${slug?'<button id="del" style="color:#b3261e">🗑 احذف (ينقله للأرشيف ٣٠ يوم)</button>':""}<div id="pvb" style="display:none;position:fixed;bottom:0;left:0;right:0;height:45%;background:#fff;border-top:3px solid #0f1a2b"></div>`);
- $("#back").onclick=()=>type(t);
+ let dirty=false;const mark=e=>{if(e.target.id!=="pv"&&!e.target.closest("#pvb"))dirty=true};P.addEventListener("input",mark);P.addEventListener("change",mark);
+ const leave=()=>{P.removeEventListener("input",mark);P.removeEventListener("change",mark)};
+ $("#back").onclick=()=>{if(dirty){dirty=false;return say("فيه تعديلات ماتنشرتش. دوس رجوع تاني للخروج من غير حفظ")}leave();type(t)};
  let sure=false;if(slug)$("#del").onclick=async()=>{const b=$("#del");if(!sure){sure=true;b.textContent="دوس تاني لتأكيد حذف "+S.name;return}
   b.disabled=true;say("بحذف...");const j=await call({action:"archive",dir:t.dir,slug,name:S.name});
   if(j.ok){b.remove();$("#go").remove();say("اتنقل للأرشيف ✅ اللينك هيقف خلال دقيقتين")}else{b.disabled=false;say(j.error)}};
@@ -195,6 +228,6 @@ async function edit(t,slug,L){
    if(!slug)files.push({path:dir+"index.html",content:page("نموذج تجريبي - "+d.name,'<link rel="stylesheet" href="../core/app.css"><script src="site.js"></scr'+'ipt><script src="../core/app.js"></scr'+'ipt>')});
    if(t.kind==="education"){let h=await fresh("education/index.html");const a=`<a href="${s}/">${esc(d.name)}</a>`,re=new RegExp(`<a href="${s}/">[^<]*</a>`);h=re.test(h)?h.replace(re,()=>a):h.replace("</body>",()=>a+"\n</body>");files.push({path:"education/index.html",content:h})}}
   $("#go").disabled=true;say("بنشر...");const j=await call({action:"publish",files});$("#go").disabled=false;
-  if(!j.ok)return say(j.error);say("اتنشر ✅ استنى دقيقتين وافتح:");const l=document.createElement("a");l.href=location.href.split(/[?#]/)[0].replace(/index\.html$/,"")+dir;l.target="_blank";l.textContent=l.href;l.style.cssText="padding:0;background:none;color:#1d3a6e;direction:ltr;word-break:break-all;text-decoration:underline";$("#m").append(l)}catch(e){say(e.message)}};
+  if(!j.ok)return say(j.error);dirty=false;say("اتنشر ✅ استنى دقيقتين وافتح:");const l=document.createElement("a");l.href=location.href.split(/[?#]/)[0].replace(/index\.html$/,"")+dir;l.target="_blank";l.textContent=l.href;l.style.cssText="padding:0;background:none;color:#1d3a6e;direction:ltr;word-break:break-all;text-decoration:underline";$("#m").append(l)}catch(e){say(e.message)}};
 }
 })();
