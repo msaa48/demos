@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#5f7f78">
+<meta name="theme-color" content="#12213a">
 <meta name="robots" content="noindex,nofollow">
 <title>قاعدة الأنشطة</title>
 <style>
-:root{--ink:#2b2a28;--soft:#6b6762;--bg:#f7f5f2;--line:#e2ddd6;--a:#fff;--b:#f1eeea;--main:#5f7f78;--warn:#a4552f}
+:root{--ink:#12213a;--soft:#5b677d;--bg:#f3f5f9;--line:#c9d1df;--a:#fff;--b:#eef1f7;--main:#1d3a6e;--warn:#a4552f}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{display:flex;flex-direction:column;font:18px/1.5 "Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+body{display:flex;flex-direction:column;font:17px/1.5 Tajawal,"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 button,input,select,textarea{font:inherit;color:inherit}
 .top{padding:10px 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
 .row{display:flex;gap:8px;align-items:center}
@@ -59,12 +59,28 @@ a{color:#2f6b5e}
 #ed footer{position:absolute;bottom:0;inset-inline:0;padding:10px 12px;background:var(--bg);border-top:1px solid var(--line);display:flex;gap:8px}
 #ed footer .btn{flex:1;min-height:50px}
 #ems{color:var(--warn);padding:0 12px;min-height:0}
+.top{background:#12213a;color:#fff;border:0}.top h1{font-size:19px;white-space:nowrap}
+.top .row .btn:not(.p){background:transparent;border-color:#ffffff4d;color:#fff}
+.top .btn.p,#ed .btn.p{background:#f2a93b;border-color:#f2a93b;color:#12213a;font-weight:800}
+.tab{color:var(--ink)}.tab[aria-selected=true]{background:#fff;border-color:#f2a93b;box-shadow:inset 0 -4px #f2a93b;color:var(--ink);font-weight:800}
+.f input,.f select{color:var(--ink)}
+#wrap{background:var(--bg);border:0;padding:0 12px 24px}
+.cards{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.hd{all:unset;display:block;width:100%;cursor:pointer}.hd:focus-visible{outline:3px solid #f2a93b}
+.hd strong{display:block;font-size:19px;overflow-wrap:anywhere}.sub{color:var(--soft);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tags span{background:var(--b);border-radius:8px;padding:2px 8px;font-size:14px}
+.tags .late{background:#fbefe8}
+.acts{display:flex;gap:6px;margin-top:8px}.acts a{flex:1;text-align:center;border:1px solid var(--line);border-radius:10px;min-height:42px;line-height:40px;text-decoration:none;color:var(--main);font-size:15px}
+#ed header{background:#12213a;color:#fff}#ed header .btn{background:transparent;border-color:#ffffff4d;color:#fff}
+#fm summary{margin:12px 0 4px;padding:12px;border-radius:10px;font-weight:800;cursor:pointer}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap">
 </head>
 <body>
 <div id="lg"><div><b>قاعدة الأنشطة</b><p style="color:var(--soft)">اكتب كلمة سر الترس</p><input type="password" id="pi" autocomplete="current-password" placeholder="كلمة السر"><p id="pe"></p><button class="btn p" id="pb" style="width:100%">دخول</button></div></div>
 <div class="top">
-  <div class="row"><h1>قاعدة الأنشطة</h1><button class="btn p" id="nw">＋ نشاط</button><button class="btn" id="rf" aria-label="تحديث">↻</button><a class="btn" href="../" style="text-decoration:none;color:inherit">رجوع</a></div>
+  <div class="row"><h1>قاعدة الأنشطة</h1><button class="btn p" id="nw">＋ نشاط</button><button class="btn" id="rf" aria-label="تحديث">↻</button><a class="btn" href="../" style="text-decoration:none;color:inherit">→ رجوع</a></div>
   <div class="tabs" role="tablist"><button class="tab" role="tab" id="t0" aria-selected="true">كل الأنشطة<b id="c0"></b></button><button class="tab" role="tab" id="t1" aria-selected="false">المستحق النهاردة<b id="c1"></b></button></div>
   <div class="f"><input type="search" id="q" placeholder="ابحث باسم النشاط"><select id="fs"><option value="">كل الحالات</option></select><select id="fa"><option value="">كل المناطق</option></select></div>
 </div>
@@ -140,30 +156,31 @@ function render(){
   const bad=all.filter(x=>!x.d&&x.r.followup).length;
   $("#c0").textContent="("+all.length+")";$("#c1").textContent="("+due.length+")";
   const list=tab?due:all, ex=tab?1:0;
-  let h=`<table><thead><tr class="g"><th class="nm">&nbsp;</th>`+(ex?'<th class="g0">&nbsp;</th>':"");
-  GRP.forEach((g,gi)=>h+=`<th class="g${gi}" colspan="${g.e-g.s-(gi?0:1)}">${g.n}</th>`);
-  h+=`</tr><tr class="h"><th class="nm">اسم النشاط</th>`+(ex?"<th>التأخير</th>":"")+COLS.slice(1).map(c=>`<th>${esc(c[1])}</th>`).join("")+"</tr></thead><tbody>";
+  let h='<div class="cards">';
   for(const x of list){
-    h+=`<tr><td class="nm" data-id="${x.r.id}">${esc(x.r.name)}</td>`;
-    if(ex){const n=Math.round((T-x.d)/864e5);h+=n===0?'<td class="today">النهاردة</td>':`<td class="late">متأخر ${n===1?"يوم":n===2?"يومين":n+(n<=10?" أيام":" يوم")}</td>`}
-    for(const c of COLS.slice(1)) h+=`<td>${cell(c[0],x.r[c[0]])}</td>`;
-    h+="</tr>";
+    const r=x.r,v=k=>r[k]&&r[k]!=="مفيش"?String(r[k]):"",num=k=>{const p=dig(v(k)).replace(/[\s\-()]/g,"");return /^\+?\d{3,14}$/.test(p)?p:""},url=k=>/^https?:\/\/\S+$/i.test(v(k))?v(k):"";
+    const tel=num("phone")||num("hotline")||num("owner_phone")||num("manager_phone"),w=num("whatsapp_num"),wa=url("whatsapp_link")||(w?"https://wa.me/"+w.replace(/^\+/,"").replace(/^0(?=1\d{9}$)/,"20"):"");
+    let tags=v("contact_status")?`<span>${esc(v("contact_status"))}</span>`:"";
+    if(x.d){const n=Math.round((T-x.d)/864e5);tags+=n>0&&ex?`<span class="late">متأخر ${n===1?"يوم":n===2?"يومين":n+(n<=10?" أيام":" يوم")}</span>`:n===0?'<span class="today">المتابعة النهاردة</span>':`<span>المتابعة ${esc(v("followup"))}</span>`}
+    if(v("price"))tags+=`<span>السعر: ${esc(v("price"))}</span>`;
+    const acts=[[tel&&"tel:"+tel,"اتصال"],[wa,"واتساب"],[url("facebook"),"فيسبوك"],[url("maps_link"),"الخريطة"]].filter(a=>a[0]).map(a=>`<a href="${esc(a[0])}" target="_blank" rel="noopener">${a[1]}</a>`).join("");
+    h+=`<div class="card"><button class="hd" data-id="${r.id}"><strong>${esc(r.name)}</strong><span class="sub">${esc([v("category"),v("area")].filter(Boolean).join("، "))}</span><span class="tags">${tags}</span></button>${acts?`<div class="acts">${acts}</div>`:""}</div>`;
   }
-  h+="</tbody></table>";
+  h+="</div>";
   $("#wrap").innerHTML=list.length?h:`<div class="empty">${tab?"مفيش حد مستحق متابعته النهاردة 👌":"مفيش نتايج بالبحث ده."}</div>`;
-  $("#info").textContent=tab?"الأقدم أولًا"+(bad?` — ${bad} صف ميعاده مش مفهوم`:""):"اضغط على اسم النشاط عشان تعدّله";
+  $("#info").textContent=tab?"الأقدم أولًا"+(bad?` — ${bad} صف ميعاده مش مفهوم`:""):"دوس على النشاط عشان تعدّله";
 }
 function go(n){tab=n;$("#t0").setAttribute("aria-selected",n===0);$("#t1").setAttribute("aria-selected",n===1);render()}
 $("#t0").onclick=()=>go(0);$("#t1").onclick=()=>go(1);
 ["input","change"].forEach(e=>{$("#q").addEventListener(e,render);$("#fs").addEventListener(e,render);$("#fa").addEventListener(e,render)});
 $("#rf").onclick=load;
-$("#wrap").addEventListener("click",e=>{const t=e.target.closest("td.nm[data-id]");if(t)openEd(rows.find(r=>String(r.id)===t.dataset.id))});
+$("#wrap").addEventListener("click",e=>{const t=e.target.closest(".hd[data-id]");if(t)openEd(rows.find(r=>String(r.id)===t.dataset.id))});
 $("#nw").onclick=()=>openEd(null);
 
 function openEd(r){
   editing=r; $("#et").textContent=r?r.name:"نشاط جديد"; $("#ems").textContent="";
   let h="";
-  GRP.forEach((g,gi)=>{h+=`<h3 class="g${gi}">${g.n}</h3>`;
+  GRP.forEach((g,gi)=>{h+=`<details${gi<2?" open":""}><summary class="g${gi}">${g.n}</summary>`;
     COLS.slice(g.s,g.e).forEach(c=>{const [k,l,t]=c,v=r?r[k]:(k==="contacted"?"لأ":k==="contact_status"?"لسه":"");
       let f; const id="f_"+k;
       if(t==="ta") f=`<textarea id="${id}">${esc(v)}</textarea>`;
@@ -171,7 +188,7 @@ function openEd(r){
       else if(t&&t.startsWith("sel:")){const o=t.slice(4).split(",");if(v&&!o.includes(v))o.push(v);f=`<select id="${id}">${o.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`}
       else if(t==="dl") f=`<input id="${id}" list="d_${k}" value="${esc(v)}"><datalist id="d_${k}">${uniq(k).map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
       else f=`<input id="${id}" value="${esc(v)}"${t==="tel"?' inputmode="tel"':""}>`;
-      h+=`<label for="${id}">${esc(l)}</label>${f}`});});
+      h+=`<label for="${id}">${esc(l)}</label>${f}`});h+="</details>"});
   $("#fm").innerHTML=h; $("#fm").scrollTop=0; $("#ed").classList.add("on");
 }
 $("#ex").onclick=()=>$("#ed").classList.remove("on");
