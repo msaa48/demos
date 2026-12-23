@@ -183,7 +183,7 @@ footer a{color:var(--d);font-weight:700}
 const hero_img=hero?`<img src="${esc(hero)}" alt="${esc(D.name)}">`:"";
 const status=()=>{
   const h=(D.hours||"")+" "+(D.open||"");
-  if(/24|٢٤|مدار/.test(h))return `<span class="open"><i></i>مفتوح دلوقتي — الخط الساخن شغال</span>`;
+  if(/24|٢٤|مدار/.test(h))return `<span class="open"><i></i>فروع شغالة ٢٤ ساعة</span>`;
   const now=new Date(),mins=now.getHours()*60+now.getMinutes();
   const m=h.match(/(\d{1,2})\s*(?:ص|صباح)[^]*?(\d{1,2})\s*(?:م|مساء)/);
   if(m){let a=+m[1]*60,b=+m[2]*60+720;const ok=mins>=a&&mins<=b;return `<span class="open${ok?"":" shut"}"><i></i>${ok?"مفتوح دلوقتي":"مقفول دلوقتي"} — المواعيد: ${esc(D.hours)}</span>`}
