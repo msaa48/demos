@@ -190,7 +190,7 @@ const status=()=>{
   return D.hours?`<span class="open"><i></i>${esc(D.hours)}</span>`:"";
 };
 const phoneBtn=hotline?`<a class="a1" href="tel:${esc(hotline)}">${ic("phone")}<span>اطلب على ${esc(hotline)}</span></a>`:`<button class="a1" data-ask>${ic("chat")}<span>اسأل المساعد</span></button>`;
-const appBtn=D.app?`<a class="a2" href="${esc(D.app)}" target="_blank" rel="noopener">${ic("app")}<span>تطبيق i-Pharmacy</span></a>`:`<button class="a2" data-ask>اسأل المساعد</button>`;
+const appBtn=D.app?`<a class="a2" href="${esc(D.app)}" target="_blank" rel="noopener">${ic("app")}<span>${esc(D.appName||"تطبيق الصيدلية")}</span></a>`:`<button class="a2" data-ask>اسأل المساعد</button>`;
 
 function homeView(){
  return `<div class="hero">${hero_img}<div class="ov"></div><div class="in wrap">
@@ -206,7 +206,7 @@ function homeView(){
   ${services.length?`<h2 class="sec-t"><span class="hx"></span>خدمات الصيدلية</h2><div class="grid2">${services.map(s=>`<div class="srv"><div class="ic">${ic(s.icon)}</div><b>${esc(s.name)}</b>${s.note?`<small>${esc(s.note)}</small>`:""}</div>`).join("")}</div>`:""}
   <h2 class="sec-t"><span class="hx"></span>الأقسام</h2>
   <div class="cats">${sections.map(s=>`<a class="cat-c" href="#sections" data-cat="${esc(s.name)}"><span class="hx"></span><b>${esc(s.name)}</b><small>${esc(s.tagline||((s.items||[]).slice(0,3).map(i=>i.name).join("، ")))}</small><span class="go">شوف القسم →</span></a>`).join("")}</div>
-  ${D.about?`<div class="why"><h3>${esc(D.aboutTitle||"ليه إسلام فتحي؟")}</h3><ul>${(D.why||[D.about]).map(w=>`<li><span class="hx"></span><span>${esc(w)}</span></li>`).join("")}</ul></div>`:""}
+  ${D.about?`<div class="why"><h3>${esc(D.aboutTitle||"ليه "+D.name+"؟")}</h3><ul>${(D.why||[D.about]).map(w=>`<li><span class="hx"></span><span>${esc(w)}</span></li>`).join("")}</ul></div>`:""}
   ${branches.length?`<h2 class="sec-t"><span class="hx"></span>فروعنا</h2>${branches.map(b=>`<div class="br"><span class="hx"></span><div><b>${esc(b.name)}</b><small>${esc(b.address||"")}${b.hours?" • "+esc(b.hours):""}</small></div></div>`).join("")}${D.branchesNote?`<p class="hint">${esc(D.branchesNote)}</p>`:""}`:""}
   ${gal.length?`<h2 class="sec-t"><span class="hx"></span>صور من الفروع</h2><div class="gal">${gal.slice(0,6).map(g=>`<img src="${esc(g)}" alt="" loading="lazy">`).join("")}</div>`:""}
   <footer>${esc(D.name)} — ${esc(D.address||"سوهاج")}<br>${hotline?`الخط الساخن <a href="tel:${esc(hotline)}">${esc(hotline)}</a>`:""}${D.fb?` • <a href="${esc(D.fb)}" target="_blank" rel="noopener">صفحة الفيسبوك</a>`:""}<br><span style="font-size:12px">الموقع ده نموذج تجريبي معمول بـ ❤️ ل${esc(D.name)}</span></footer>
@@ -272,7 +272,7 @@ function bindSearch(){
 const contact=()=>{
   const parts=[];
   if(hotline)parts.push(`الخط الساخن ${hotline}`);
-  if(D.app)parts.push("تطبيق i-Pharmacy");
+  if(D.app)parts.push(D.appName||"تطبيق الصيدلية");
   return parts.length?"كلّم الصيدلية على "+parts.join(" أو "):"كلّم الصيدلية مباشرة";
 };
 const SVC=/مواعيد|ميعاد|فاتح|بتقفل|بتفتح|شغالين|٢٤|24|توصيل|دليفري|بتوصل|توصلوا|فين|عنوان|فرع|فروع|تليفون|رقم|رقمكم|ابليكشن|تطبيق|اطلب|اوردر|أوردر|قياس|ضغط|سكر|خدمات|عروض|خصم/;

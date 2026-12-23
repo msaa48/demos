@@ -84,7 +84,7 @@ async function archive(msg){
 async function fresh(path){const r=await fetch("https://api.github.com/repos/msaa48/demos/contents/"+path+"?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw+json"},cache:"no-store"});
  if(!r.ok)throw Error("مقدرتش أقرا أحدث قايمة، استنى شوية وجرّب تاني (مفيش حاجة اتنشرت)");return r.text()}
 async function list(t){
- if(t.kind==="menu")return(JSON.parse(await fresh(t.dir+"/list.json").catch(()=>"null"))||await json(t.dir+"/list.json")||[]).map(r=>[r.slug,r.name]);
+ if(t.kind==="menu"||t.kind==="pharmacy")return(JSON.parse(await fresh(t.dir+"/list.json").catch(()=>"null"))||await json(t.dir+"/list.json")||[]).map(r=>[r.slug,r.name]);
  if(t.kind==="education"){const d=new DOMParser().parseFromString(await fresh("education/index.html").catch(()=>text("education/index.html")),"text/html");return[...d.querySelectorAll("a")].map(a=>[a.getAttribute("href").replace("/",""),a.textContent])}
  const d=await fetch("https://api.github.com/repos/msaa48/demos/contents/realestate").then(r=>r.json());
  return Promise.all(d.filter(x=>x.type==="dir"&&x.name!=="core").map(async x=>{try{return[x.name,parse(await text("realestate/"+x.name+"/site.js")).SITE.name]}catch{return[x.name,x.name]}}));
@@ -100,8 +100,11 @@ async function type(t){
  $("#sr").onclick=async()=>{const rules=$("#rules").value.trim(),next=JSON.parse(await fresh("types.json").catch(()=>JSON.stringify(T))).map(x=>x.dir===t.dir?{...x,rules}:x);say("بحفظ...");const j=await call({action:"publish",files:[{path:"types.json",content:JSON.stringify(next,null,1)}]});if(!j.ok)return say(j.error);T=next;t.rules=rules;say("اتحفظت ✅ المساعد بياخدها في خلال 5 دقايق تقريبًا")};
  $("#back").onclick=home;$("#open").onclick=()=>edit(t,$("#old").value,L).catch(e=>say("مقدرتش أفتحه: "+e.message));
 }
+const pic=async(f,max)=>{const b=await createImageBitmap(f),k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);return c.toDataURL("image/webp",.8)};
 const parse=js=>new Function(js+";return{SITE,UI,FAKE:typeof FAKE=='undefined'?{}:FAKE}")();
 async function edit(t,slug,L){
+ if(t.kind==="pharmacy"){if(!window.pharmUI)await new Promise((ok,no)=>{const e=document.createElement("script");e.src=new URL("pharm.js",location.href).href+"?v=1";e.onload=ok;e.onerror=no;document.head.append(e)});
+  return window.pharmUI({t,slug,L,view,say,call,pic,esc,fresh,json,P,$,page,back:()=>type(t)})}
  const menu=t.kind==="menu",base=t.dir+"/";let S,UI={},FAKE={};
  if(menu)S=slug?await json(base+slug+"/data.json"):{theme:"كحلي",style:"list",sections:[]};
  else{const o=parse(await text(base+(slug||L[0][0])+"/site.js"));({UI,FAKE}=o);S=o.SITE;
@@ -141,7 +144,6 @@ async function edit(t,slug,L){
    f.querySelector("[type=file]").onchange=async e=>{r.img=await pic(e.target.files[0],900);show()};f.querySelector(".ri").onclick=()=>{r.img="";show()}}
   f.querySelector(".del").onclick=()=>{f.remove();items.splice(items.indexOf(r),1)};items.push(r);$("#it").append(f)};
  (S[key]||[]).forEach(add);if(!slug)add();$("#add").onclick=()=>add();
- const pic=async(f,max)=>{const b=await createImageBitmap(f),k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);return c.toDataURL("image/webp",.8)};
  const thumbs=()=>{const box=$("#imgs");box.textContent="";[["logo",M.logo],["hero",M.hero],["top",M.top],["banner",M.banner],["end",M.end],...M.gallery.map((g,i)=>[i,g])].forEach(([k,v])=>{if(!v)return;const d=document.createElement("div");d.innerHTML=`<img style="height:60px" src="${v.startsWith("data:")?v:base+slug+"/"+esc(v)}"><button>شيل الصورة</button>`;d.querySelector("button").onclick=()=>{typeof k==="number"?M.gallery.splice(k,1):M[k]="";thumbs()};box.append(d)})};
  thumbs();
  const PH={...S.photos};
