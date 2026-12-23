@@ -7,7 +7,12 @@
     23: ["Readex Pro", "#0f766e", "#f1faf8", "#0d2b27", "glass"], 24: ["Baloo Bhaijaan 2", "#f59e0b", "#fff8e8", "#3a2406", "pop"],
     25: ["Almarai", "#be185d", "#fff4f8", "#3a0f24", "soft"], 26: ["Changa", "#ea580c", "#fff6ee", "#2e1305", "bold"],
     27: ["Readex Pro", "#60a5fa", "#0f172a", "#e5edff", "dark"], 28: ["Tajawal", "#b91c1c", "#fff5f5", "#3a0e0e", "bold"],
-    29: ["Almarai", "#0d9488", "#f0fdfa", "#0b2f2b", "glass"], 30: ["Reem Kufi", "#92400e", "#fbf3e4", "#2b1c0a", "paper"]
+    29: ["Almarai", "#0d9488", "#f0fdfa", "#0b2f2b", "glass"], 30: ["Reem Kufi", "#92400e", "#fbf3e4", "#2b1c0a", "paper"],
+    31: ["Changa", "#0369a1", "#f2f9ff", "#082f49", "bold"], 32: ["Tajawal", "#4338ca", "#f5f5ff", "#1e1b4b", "soft"],
+    33: ["El Messiri", "#166534", "#f6faf3", "#14291b", "paper"], 34: ["Readex Pro", "#c026d3", "#fdf5ff", "#3b0a45", "glass"],
+    35: ["Baloo Bhaijaan 2", "#e11d48", "#fff5f6", "#4c0519", "pop"], 36: ["Almarai", "#0f766e", "#f0fdfa", "#042f2e", "soft"],
+    37: ["Readex Pro", "#34d399", "#0c1512", "#e7fff4", "dark"], 38: ["Changa", "#a16207", "#fefaec", "#2f2005", "bold"],
+    39: ["Tajawal", "#1e40af", "#f4f7fd", "#111d3d", "glass"], 40: ["Reem Kufi", "#d4a94e", "#15131c", "#f6f1e4", "dark"]
   }[n];
   if (!S || !R) return;
   const hx = v => /^#[0-9a-f]{6}$/i.test(v || "") ? v : "", [font, p0, bg0, fg0, mood] = S;
@@ -30,7 +35,7 @@
   }[mood];
   const css = `body{background:${bg};color:${fg};font-family:"${font}",Cairo,system-ui,sans-serif}${L}{--p:${p};--ac:${ac};color:${fg}}${L} h1,${L} h2,${L} h3{font-family:"${font}",Cairo,sans-serif}${L} .on{outline-color:var(--ac)}`
     + `${L} .ov{color:#17203a}${L} .ov .cd{background:#fff;color:#17203a}`
-    + `${L} .skh{display:flex;align-items:center;gap:12px;margin:-12px -12px 14px;padding:26px 18px;border-radius:0 0 30px 30px;color:#fff;background:linear-gradient(145deg,var(--p),color-mix(in srgb,var(--p) 40%,#000)) center/cover;box-shadow:0 10px 30px #0003}${L} .skh h1{color:#fff;margin:0;font-size:1.5rem;line-height:1.4}${L} .skh p{margin:6px 0 0;opacity:.92;color:#fff}${L} .skh img.logo{flex:0 0 76px;width:76px;height:76px;border-radius:50%;object-fit:contain;background:#fff;border:3px solid #fff;padding:3px}`
+    + `${L} .skh{display:flex;align-items:center;gap:12px;margin:0 -12px 14px;padding:26px 18px;border-radius:0 0 30px 30px;color:#fff;background:linear-gradient(145deg,var(--p),color-mix(in srgb,var(--p) 40%,#000)) center/cover;box-shadow:0 10px 30px #0003}${L} .skh h1{color:#fff;margin:0;font-size:1.5rem;line-height:1.4}${L} .skh p{margin:6px 0 0;opacity:.92;color:#fff}${L} .skh img.logo{flex:0 0 76px;width:76px;height:76px;border-radius:50%;object-fit:contain;background:#fff;border:3px solid #fff;padding:3px}`
     + `${L} .gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}${L} .gal img{width:100%;height:150px;object-fit:cover;border-radius:14px}${L} .gal img:first-child:nth-last-child(odd){grid-column:1/-1;height:190px}`
     + MOOD + GAL + `@keyframes skup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}${L} .cd,${L} h2{animation:skup .5s both}@media (prefers-reduced-motion:reduce){${L} .cd,${L} h2{animation:none}}`;
   document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${font.replace(/ /g, "+")}:wght@400;700;800&display=swap"><style id="skin">${css}</style>`);
