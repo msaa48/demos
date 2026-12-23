@@ -120,7 +120,7 @@ function login(err){ $("#lg").classList.add("on"); $("#pe").textContent=err||"";
 async function load(){
   msg("");
   if(!pw) return login();
-  try{ rows=(await api({action:"list"})).rows; $("#lg").classList.remove("on"); fill(); render(); }
+  try{ rows=(await api({action:"list"})).rows.filter(r=>!r.archived_at); $("#lg").classList.remove("on"); fill(); render(); }
   catch(e){
     if(e.message==="AUTH"){ pw=""; try{sessionStorage.removeItem("lp")}catch{}; return login("كلمة السر غلط.") }
     msg(e.message); if(!rows.length) $("#wrap").innerHTML='<div class="empty">مفيش بيانات تتعرض.</div>';
@@ -220,5 +220,6 @@ $("#es").onclick=async()=>{
 addEventListener("online",load);
 load();
 </script>
+<script src="ai.js?v=1"></script>
 </body>
 </html>
