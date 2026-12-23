@@ -74,6 +74,7 @@ a{color:#2f6b5e}
 .acts{display:flex;gap:6px;margin-top:8px}.acts a{flex:1;text-align:center;border:1px solid var(--line);border-radius:10px;min-height:42px;line-height:40px;text-decoration:none;color:var(--main);font-size:15px}
 #ed header{background:#12213a;color:#fff}#ed header .btn{background:transparent;border-color:#ffffff4d;color:#fff}
 #fm summary{margin:12px 0 4px;padding:12px;border-radius:10px;font-weight:800;cursor:pointer}
+.cards h3{grid-column:1/-1;margin:14px 0 0;font-size:17px}.why{display:block;color:var(--warn);font-size:15px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap">
 </head>
@@ -81,7 +82,7 @@ a{color:#2f6b5e}
 <div id="lg"><div><b>قاعدة الأنشطة</b><p style="color:var(--soft)">اكتب كلمة سر الترس</p><input type="password" id="pi" autocomplete="current-password" placeholder="كلمة السر"><p id="pe"></p><button class="btn p" id="pb" style="width:100%">دخول</button></div></div>
 <div class="top">
   <div class="row"><h1>قاعدة الأنشطة</h1><button class="btn p" id="nw">＋ نشاط</button><button class="btn" id="rf" aria-label="تحديث">↻</button><a class="btn" href="../" style="text-decoration:none;color:inherit">→ رجوع</a></div>
-  <div class="tabs" role="tablist"><button class="tab" role="tab" id="t0" aria-selected="true">كل الأنشطة<b id="c0"></b></button><button class="tab" role="tab" id="t1" aria-selected="false">المستحق النهاردة<b id="c1"></b></button></div>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" id="t0" aria-selected="false">كل الأنشطة<b id="c0"></b></button><button class="tab" role="tab" id="t1" aria-selected="true">شغل النهاردة<b id="c1"></b></button></div>
   <div class="f"><input type="search" id="q" placeholder="ابحث باسم النشاط"><select id="fs"><option value="">كل الحالات</option></select><select id="fa"><option value="">كل المناطق</option></select></div>
 </div>
 <div id="msg" role="alert"></div>
@@ -100,7 +101,7 @@ const $=s=>document.querySelector(s), K=Object.fromEntries(COLS.map((c,i)=>[c[0]
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm=s=>String(s??"").replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim().toLowerCase();
 const dig=s=>String(s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
-let pw="",rows=[],tab=0,editing=null;
+let pw="",rows=[],tab=1,editing=null;
 try{pw=sessionStorage.getItem("lp")||""}catch{}
 
 async function api(body){
@@ -152,23 +153,36 @@ function cell(k,v){
 function render(){
   const q=norm($("#q").value),fs=$("#fs").value,fa=$("#fa").value,T=today();
   let all=rows.map(r=>({r,d:parseDate(r.followup)})).filter(x=>(!q||norm(x.r.name).includes(q))&&(!fs||x.r.contact_status===fs)&&(!fa||x.r.area===fa));
-  const due=all.filter(x=>x.d&&x.d<=T&&x.r.contact_status!=="رفض"&&!x.r.reject_reason).sort((a,b)=>a.d-b.d||a.r.row_no-b.r.row_no);
+  // شغل النهاردة: كل نشاط بيظهر مرة واحدة، تحت أهم سبب ليه
+  const has=(r,k)=>r[k]&&r[k]!=="مفيش",phone=r=>["phone","whatsapp_num","whatsapp_link","hotline","owner_phone","manager_phone"].some(k=>has(r,k));
+  const G=["متابعة ميعادها جه","ردّوا ومستنيين خطوة منك","لسه ما كلمتهمش","بيانات ناقصة"];
+  const due=all.map(x=>{const r=x.r;if(r.contact_status==="رفض"||r.reject_reason)return null;
+    const miss=[!phone(r)&&"رقم",!has(r,"area")&&"المنطقة",!has(r,"category")&&"الفئة",r.contact_status==="مفيش رد"&&!x.d&&"ميعاد متابعة"].filter(Boolean);
+    let p=-1,why="";
+    if(x.d&&x.d<=T){p=0;const n=Math.round((T-x.d)/864e5);why=n?"فات ميعادها من "+n+" يوم":"ميعادها النهاردة"}
+    else if(r.contact_status==="رد"&&!x.d){p=1;why="ردّ ومفيش ميعاد متابعة"}
+    else if(r.contacted!=="نعم"&&(!r.contact_status||r.contact_status==="لسه")&&!x.d&&phone(r)){p=2;why="معاه رقم ولسه ما اتكلمش"}
+    else if(miss.length){p=3;why="ناقص: "+miss.join("، ")}
+    return p<0?null:{...x,p,why}}).filter(Boolean).sort((a,b)=>a.p-b.p||(a.d||0)-(b.d||0)||a.r.row_no-b.r.row_no);
+  try{if(!q&&!fs&&!fa)localStorage.setItem("leadsDue",due.filter(x=>x.p<2).length)}catch{}
   const bad=all.filter(x=>!x.d&&x.r.followup).length;
   $("#c0").textContent="("+all.length+")";$("#c1").textContent="("+due.length+")";
   const list=tab?due:all, ex=tab?1:0;
   let h='<div class="cards">';
+  let last=-1;
   for(const x of list){
+    if(ex&&x.p!==last){last=x.p;h+=`<h3>${G[x.p]} (${list.filter(y=>y.p===x.p).length})</h3>`}
     const r=x.r,v=k=>r[k]&&r[k]!=="مفيش"?String(r[k]):"",num=k=>{const p=dig(v(k)).replace(/[\s\-()]/g,"");return /^\+?\d{3,14}$/.test(p)?p:""},url=k=>/^https?:\/\/\S+$/i.test(v(k))?v(k):"";
     const tel=num("phone")||num("hotline")||num("owner_phone")||num("manager_phone"),w=num("whatsapp_num"),wa=url("whatsapp_link")||(w?"https://wa.me/"+w.replace(/^\+/,"").replace(/^0(?=1\d{9}$)/,"20"):"");
     let tags=v("contact_status")?`<span>${esc(v("contact_status"))}</span>`:"";
-    if(x.d){const n=Math.round((T-x.d)/864e5);tags+=n>0&&ex?`<span class="late">متأخر ${n===1?"يوم":n===2?"يومين":n+(n<=10?" أيام":" يوم")}</span>`:n===0?'<span class="today">المتابعة النهاردة</span>':`<span>المتابعة ${esc(v("followup"))}</span>`}
+    if(x.d)tags+=`<span>المتابعة ${esc(v("followup"))}</span>`;
     if(v("price"))tags+=`<span>السعر: ${esc(v("price"))}</span>`;
     const acts=[[tel&&"tel:"+tel,"اتصال"],[wa,"واتساب"],[url("facebook"),"فيسبوك"],[url("maps_link"),"الخريطة"]].filter(a=>a[0]).map(a=>`<a href="${esc(a[0])}" target="_blank" rel="noopener">${a[1]}</a>`).join("");
-    h+=`<div class="card"><button class="hd" data-id="${r.id}"><strong>${esc(r.name)}</strong><span class="sub">${esc([v("category"),v("area")].filter(Boolean).join("، "))}</span><span class="tags">${tags}</span></button>${acts?`<div class="acts">${acts}</div>`:""}</div>`;
+    h+=`<div class="card"><button class="hd" data-id="${r.id}"><strong>${esc(r.name)}</strong><span class="sub">${esc([v("category"),v("area")].filter(Boolean).join("، "))}</span>${ex?`<span class="why">${esc(x.why)}</span>`:""}<span class="tags">${tags}</span></button>${acts?`<div class="acts">${acts}</div>`:""}</div>`;
   }
   h+="</div>";
-  $("#wrap").innerHTML=list.length?h:`<div class="empty">${tab?"مفيش حد مستحق متابعته النهاردة 👌":"مفيش نتايج بالبحث ده."}</div>`;
-  $("#info").textContent=tab?"الأقدم أولًا"+(bad?` — ${bad} صف ميعاده مش مفهوم`:""):"دوس على النشاط عشان تعدّله";
+  $("#wrap").innerHTML=list.length?h:`<div class="empty">${tab?"مفيش شغل متأخر ولا بيانات ناقصة 👌":"مفيش نتايج بالبحث ده."}</div>`;
+  $("#info").textContent=tab?"الأهم فوق"+(bad?` — ${bad} صف ميعاده مش مفهوم`:""):"دوس على النشاط عشان تعدّله";
 }
 function go(n){tab=n;$("#t0").setAttribute("aria-selected",n===0);$("#t1").setAttribute("aria-selected",n===1);render()}
 $("#t0").onclick=()=>go(0);$("#t1").onclick=()=>go(1);
