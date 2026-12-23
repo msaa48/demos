@@ -60,7 +60,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdro
 .hx{display:inline-block;width:1em;height:1em;background:var(--p);clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
 .hero{position:relative;overflow:hidden;border-radius:0 0 26px 26px;background:var(--d)}
 .hero>img{width:100%;height:min(42vh,320px);object-fit:cover;opacity:.95}
-.hero .ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,45,44,.15) 0%,rgba(9,45,44,.55) 55%,rgba(9,45,44,.93) 100%)}
+.hero .ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,45,44,.02) 0%,rgba(9,45,44,.18) 42%,rgba(9,45,44,.88) 100%)}
 .hero .in{position:absolute;inset:auto 0 0;padding:16px 16px 56px;color:#fff}
 .hero .hr{display:flex;align-items:center;gap:12px}
 .hero .lg{flex:0 0 auto;width:58px;height:58px;border-radius:15px;background:#fff;padding:4px;box-shadow:0 8px 22px #0005}
