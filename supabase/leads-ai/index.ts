@@ -46,7 +46,28 @@ function clean(row: any) {
   return o;
 }
 
-async function chat(msgs: Msg[]) {
+// الأرقام بيحسبها الكود، مش النموذج
+function summary(rows: any[], today: string) {
+  const live = rows.filter((r) => !r.archived_at), has = (r: any, k: string) => r[k] && r[k] !== "مفيش";
+  const iso = (v: string) => /^\d{4}-\d{2}-\d{2}/.test(v || "") ? v.slice(0, 10) : "";
+  const names = (l: any[]) => ({ count: l.length, names: l.slice(0, 15).map((r) => r.name) });
+  const open = live.filter((r) => r.contact_status !== "رفض" && !r.reject_reason);
+  const status: Record<string, number> = {};
+  for (const r of live) status[r.contact_status || "مش محددة"] = (status[r.contact_status || "مش محددة"] || 0) + 1;
+  return {
+    total: live.length, contacted: live.filter((r) => r.contacted === "نعم").length, by_status: status,
+    followup_due: names(open.filter((r) => iso(r.followup) && iso(r.followup) <= today)),
+    replied_no_followup: names(open.filter((r) => r.contact_status === "رد" && !r.followup)),
+    not_contacted_with_phone: names(open.filter((r) => r.contacted !== "نعم" && (!r.contact_status || r.contact_status === "لسه") && !r.followup && ["phone", "whatsapp_num", "hotline", "owner_phone", "manager_phone"].some((k) => has(r, k)))),
+  };
+}
+
+async function chat(text: string) {
+  const [h, mem] = await Promise.all([
+    db.from("leads_chat").select("role,body").order("id", { ascending: false }).limit(30),
+    db.from("leads_memory").select("id,body").order("id").limit(100),
+  ]);
+  const msgs: Msg[] = [...(h.data || []).reverse().map((m: any) => ({ role: m.role, text: m.body })), { role: "user", text }];
   const { data: rows, error } = await db.from("leads").select("*").order("row_no").limit(500);
   if (error) return out({ ok: false, error: error.message }, 500);
   const list = rows!.map((r: any) => Object.fromEntries(["id", ...KEYS, "archived_at"].filter((k) => r[k] && r[k] !== "مفيش").map((k) => [k, String(r[k]).slice(0, 200)])));
@@ -58,6 +79,10 @@ async function chat(msgs: Msg[]) {
 {"type":"update","id":رقم,"row":{الخانات المتغيرة بس}} أو {"type":"add","row":{...}} أو {"type":"archive","id":رقم} أو {"type":"restore","id":رقم}. بحد أقصى 10. لو مش متأكد أنهي نشاط يقصد، اسأله ومتحطش ops.
 الخانات: ${KEYS.join(",")}. contacted: نعم أو لأ. contact_status: مفيش رد أو لسه أو رد أو رفض. التواريخ YYYY-MM-DD.
 اللي فيه archived_at متشال، متعرضوش إلا لو سأل عن المتشال.
+فاكر المحادثة اللي فاتت وكمّل عليها، ومتسألش عن حاجة اتقالت قبل كده.
+لو قالك معلومة أو قاعدة شغل تنفع بعدين (أولوياته، أسعاره، طريقته) أو طلب تفتكر حاجة، ضيف "remember":["جملة قصيرة"]. ولو طلب تنسى حاجة: "forget":[رقمها].
+اللي فاكره عنه: ${JSON.stringify(mem.data || [])}
+أي عدد تقوله خده من الملخص ده زي ما هو، ومتعدّش بنفسك: ${JSON.stringify(summary(rows!, today))}
 البيانات: ${JSON.stringify(list)}`;
   const o = await ask(system, msgs);
   if (!o) return out({ ok: false, error: "المساعد مش راضي يرد دلوقتي. جرّب تاني، أو راجع المفاتيح في الترس." }, 502);
@@ -70,7 +95,14 @@ async function chat(msgs: Msg[]) {
     if ("name" in row && !row.name) delete row.name;
     return Object.keys(row).length ? { type: "update", id: cur.id, name: cur.name, row, old: Object.fromEntries(Object.keys(row).map((k) => [k, cur[k] || ""])) } : null;
   }).filter(Boolean);
-  return out({ ok: true, reply: o.reply, ops });
+  const notes = (Array.isArray(o.remember) ? o.remember : []).map((x: unknown) => String(x).trim().slice(0, 300)).filter(Boolean).slice(0, 5);
+  if (notes.length) await db.from("leads_memory").insert(notes.map((body: string) => ({ body })));
+  const forget = (Array.isArray(o.forget) ? o.forget : []).map(Number).filter(Number.isInteger);
+  if (forget.length) await db.from("leads_memory").delete().in("id", forget);
+  const reply = o.reply + (notes.length ? "\n\n📌 هفتكر: " + notes.join("، ") : "") + (forget.length ? "\n\n🗑 نسيتها." : "");
+  const proposed = ops.length ? `\n[اقترحت ومستني تأكيد: ${JSON.stringify(ops).slice(0, 1500)}]` : "";
+  await db.from("leads_chat").insert([{ role: "user", body: text }, { role: "assistant", body: reply + proposed }]);
+  return out({ ok: true, reply, ops });
 }
 
 async function apply(ops: any[]) {
@@ -87,6 +119,7 @@ async function apply(ops: any[]) {
     if (res.error) return out({ ok: false, error: `اتنفذ ${done} وبعدين حصل خطأ: ${res.error.message}` }, 500);
     done++;
   }
+  await db.from("leads_chat").insert({ role: "assistant", body: `اتنفذ ✅ (${done})` });
   return out({ ok: true, done });
 }
 
@@ -108,7 +141,12 @@ Deno.serve(async (req) => {
       fails.set(ip, [...recent, Date.now()]); await new Promise((r) => setTimeout(r, 1200));
       return out({ ok: false, error: "unauthorized" }, 401);
     }
-    if (b.action === "chat" && Array.isArray(b.msgs)) return await chat(b.msgs.slice(-8).map((m: any) => ({ role: m.role === "user" ? "user" : "assistant", text: String(m.text || "").slice(0, 2000) })));
+    if (b.action === "chat" && b.text) return await chat(String(b.text).slice(0, 2000));
+    if (b.action === "history") {
+      const { data, error } = await db.from("leads_chat").select("role,body").order("id", { ascending: false }).limit(40);
+      return error ? out({ ok: false, error: error.message }, 500) : out({ ok: true, msgs: data!.reverse() });
+    }
+    if (b.action === "clear") { await db.from("leads_chat").delete().gt("id", 0); return out({ ok: true }); }
     if (b.action === "apply" && Array.isArray(b.ops)) return await apply(b.ops);
     return out({ ok: false, error: "أمر مش معروف" }, 400);
   } catch (e) { return out({ ok: false, error: String((e as Error).message || e) }, 500); }
