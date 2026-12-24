@@ -10,7 +10,8 @@
     if(i&&i.closest){var b=i.closest('.box');if(b)b.style.display='none'}
     var bs=document.querySelectorAll('button,a');
     for(var k=0;k<bs.length;k++){if(bs[k].textContent.indexOf('المساعد')>-1)bs[k].style.display='none'}
-    if(location.hash==='#ask'){var m=document.querySelector('.go.a');if(m){m.click()}else{location.hash='#menu'}}
+    var home=document.querySelector('.pg.h-full');
+    if(home){home.classList.add('on');home.style.display='flex'}
   }
   hide();
   var n=0,t=setInterval(function(){hide();if(++n>40)clearInterval(t)},250);
