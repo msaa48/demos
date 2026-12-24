@@ -1,1 +1,19 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>هريسة أحمد حسنين</title></head><body><script src="../core/app.js"></script></body></html>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>هريسة أحمد حسنين</title></head><body><script src="../core/app.js"></script>
+<script>
+(function(){
+  function hide(){
+    var bs=document.querySelectorAll('button,a');
+    for(var k=0;k<bs.length;k++){if(bs[k].textContent.indexOf('المساعد')>-1)bs[k].style.display='none'}
+    var i=document.getElementById('ask');
+    if(i&&i.closest){var b=i.closest('.box');if(b)b.style.display='none'}
+    var ap=document.querySelector('.pg.a-center');
+    if(ap)ap.style.display='none';
+    if(location.hash==='#ask')location.hash='#menu';
+  }
+  hide();
+  var n=0,t=setInterval(function(){hide();if(++n>60)clearInterval(t)},250);
+  window.addEventListener('hashchange',hide);
+  document.addEventListener('click',function(){setTimeout(hide,60)},true);
+})();
+</script>
+</body></html>
