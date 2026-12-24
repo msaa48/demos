@@ -1,1 +1,12 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مطعم شارع مصر</title></head><body><script src="../core/app.js"></script></body></html>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مطعم شارع مصر</title></head><body><script src="../core/app.js"></script>
+<script>
+/* عملة المطعم: ريال سعودي. القالب بيحط «ج» افتراضيًا، والسطر ده بيحوّلها لـ«ر.س» في الصفحة دي بس */
+(function(){var R=/(\d)\s*ج(?![ء-ي])/g;
+ function fix(n){if(n&&n.nodeValue&&n.nodeValue.indexOf('ج')>-1&&/\d/.test(n.nodeValue)){var v=n.nodeValue.replace(R,'$1 ر.س');if(v!==n.nodeValue)n.nodeValue=v}}
+ function walk(r){try{var w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT,null),n;while(n=w.nextNode())fix(n)}catch(e){}}
+ function all(){walk(document.body)}
+ new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData')fix(m.target);else for(var i=0;i<m.addedNodes.length;i++){var nd=m.addedNodes[i];if(nd.nodeType===3)fix(nd);else if(nd.nodeType===1)walk(nd)}})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+ document.addEventListener('DOMContentLoaded',all);setTimeout(all,300);setTimeout(all,1500);
+})();
+</script>
+</body></html>
