@@ -10,10 +10,10 @@
     if(i&&i.closest){var b=i.closest('.box');if(b)b.style.display='none'}
     var bs=document.querySelectorAll('button,a');
     for(var k=0;k<bs.length;k++){if(bs[k].textContent.indexOf('المساعد')>-1)bs[k].style.display='none'}
-    if(location.hash==='#ask'){location.hash='#menu'}
+    if(location.hash==='#ask'){var m=document.querySelector('.go.a');if(m){m.click()}else{location.hash='#menu'}}
   }
   hide();
-  var n=0,t=setInterval(function(){hide();if(++n>60)clearInterval(t)},250);
+  var n=0,t=setInterval(function(){hide();if(++n>40)clearInterval(t)},250);
   window.addEventListener('hashchange',hide);
   document.addEventListener('click',function(){setTimeout(hide,80)},true);
 })();
