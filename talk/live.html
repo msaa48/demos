@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تجربة الصوت المصري</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,sans-serif;max-width:420px;margin:auto;padding:20px;text-align:center}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #888;margin:6px 0}
+#talk{height:160px;width:160px;border-radius:50%;font-size:22px;background:#0a7;color:#fff;border:0;margin:24px}
+#talk.on{background:#c33}
+#talk:disabled{opacity:.4}
+#log{text-align:right;line-height:1.7}
+</style>
+</head>
+<body>
+<h2>تجربة الصوت المصري</h2>
+<input id="key" type="password" placeholder="مفتاح API المجاني" autocomplete="off">
+<button id="connect">اتصال</button>
+<button id="talk" disabled>اتكلم</button>
+<p id="status">حط المفتاح ودوس اتصال</p>
+<div id="log"></div>
+<script>
+const $=id=>document.getElementById(id);
+let ws,ctx,stream,node,talking=false,playAt=0,playing=[],sentAt=0;
+const say=t=>$('status').textContent=t;
+try{$('key').value=sessionStorage.getItem('k')||''}catch(e){}
+const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
+function stopAudio(){playing.forEach(s=>{try{s.stop()}catch(e){}});playing=[];playAt=0}
+
+$('connect').onclick=()=>{
+  const key=$('key').value.trim();
+  if(!key)return say('المفتاح فاضي');
+  try{sessionStorage.setItem('k',key)}catch(e){}
+  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+  ctx.resume();
+  if(ws){ws.onclose=null;ws.close()}
+  say('بيتصل...');
+  ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key));
+  ws.onopen=()=>send({setup:{
+    model:'models/gemini-4-live',
+    generationConfig:{responseModalities:['AUDIO']},
+    systemInstruction:{parts:[{text:'اتكلم بالعامية المصرية بس، بنبرة ودودة وطبيعية. ردودك قصيرة، جملة أو اتنين.'}]},
+    realtimeInputConfig:{automaticActivityDetection:{disabled:true}},
+    outputAudioTranscription:{}
+  }});
+  ws.onmessage=async e=>{
+    const m=JSON.parse(typeof e.data==='string'?e.data:await e.data.text());
+    if(m.setupComplete){$('talk').disabled=false;say('جاهز. دوس اتكلم')}
+    const c=m.serverContent;
+    if(!c)return;
+    if(c.interrupted)stopAudio();
+    for(const p of c.modelTurn?.parts||[])if(p.inlineData)play(p.inlineData.data);
+    if(c.outputTranscription?.text)$('log').append(c.outputTranscription.text);
+  };
+  ws.onclose=e=>{$('talk').disabled=true;stopMic();say('الاتصال اتقفل: '+e.code+' '+e.reason)};
+};
+
+function play(b64){
+  const bin=atob(b64),n=bin.length>>1,buf=ctx.createBuffer(1,n,24000),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|bin.charCodeAt(2*i+1)<<8;d[i]=(v>32767?v-65536:v)/32768}
+  const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);
+  if(sentAt){say('الرد بدأ بعد '+((performance.now()-sentAt)/1000).toFixed(1)+' ثانية');sentAt=0}
+  playAt=Math.max(playAt,ctx.currentTime);s.start(playAt);playAt+=buf.duration;playing.push(s);
+}
+
+function chunk(input){
+  const r=ctx.sampleRate/16000,n=Math.floor(input.length/r);
+  let out='';
+  for(let i=0;i<n;i++){
+    const a=Math.floor(i*r),z=Math.floor((i+1)*r);let sum=0;
+    for(let j=a;j<z;j++)sum+=input[j];
+    const v=Math.max(-1,Math.min(1,sum/(z-a||1)))*32767|0;
+    out+=String.fromCharCode(v&255,v>>8&255);
+  }
+  send({realtimeInput:{audio:{data:btoa(out),mimeType:'audio/pcm;rate=16000'}}});
+}
+
+function stopMic(){
+  talking=false;
+  if(node){node.disconnect();node=null}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('talk').className='';$('talk').textContent='اتكلم';
+}
+
+$('talk').onclick=async()=>{
+  if(talking){stopMic();send({realtimeInput:{activityEnd:{}}});sentAt=performance.now();return say('بيفكر...')}
+  $('talk').disabled=true;
+  try{
+    stopAudio();ctx.resume();
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const src=ctx.createMediaStreamSource(stream);
+    node=ctx.createScriptProcessor(2048,1,1);
+    send({realtimeInput:{activityStart:{}}});
+    node.onaudioprocess=e=>talking&&chunk(e.inputBuffer.getChannelData(0));
+    talking=true;src.connect(node);node.connect(ctx.destination);
+    $('log').textContent='';
+    $('talk').className='on';$('talk').textContent='خلصت';say('سامعك...');
+  }catch(e){stopMic();say('المايك مش شغال: '+e.message)}
+  $('talk').disabled=!(ws&&ws.readyState===1);
+};
+</script>
+</body>
+</html>
