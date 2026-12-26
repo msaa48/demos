@@ -4,8 +4,28 @@ const FN='https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/live-token';
 let ws,ctx,stream,node,talking=false,on=false,playAt=0,playing=[],run=0,timer;
 const b=document.createElement('button');
 b.style.cssText='position:fixed;left:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9999;padding:12px 16px;border:0;border-radius:30px;background:#0a7;color:#fff;font:600 15px system-ui;box-shadow:0 4px 14px #0006';
-const IDLE='🎙️ اسأل بالصوت',say=t=>b.textContent=t;
-say(IDLE);document.body.append(b);
+const IDLE='🎙️ اسأل بالصوت',FLOAT=b.style.cssText;b.type='button';
+let label=IDLE,inline=false;
+// في شاشة المحادثة المايك بيبقى جوه شريط الكتابة، والحالة بتتكتب في الخانة
+function paint(){
+  const box=inline&&document.querySelector('.inp input');
+  b.textContent=!inline?label:on?'⏹️':'🎙️';
+  b.setAttribute('aria-label',label);
+  if(box)box.placeholder=label===IDLE?'اكتب سؤالك أو دوس المايك…':label;
+}
+function place(){
+  const bar=location.hash==='#ask'&&document.querySelector('.inp');
+  inline=!!bar;
+  const bg=b.style.background;
+  if(bar){if(b.parentNode!==bar)bar.prepend(b);b.style.cssText='flex:none;font-size:1.3rem;padding:10px 14px;border:0;border-radius:999px;color:#fff'}
+  else{if(b.parentNode!==document.body)document.body.append(b);b.style.cssText=FLOAT}
+  b.style.background=bg||'#0a7';paint();
+}
+const say=t=>{label=t;paint()};
+place();addEventListener('hashchange',place);
+// صفحة المحادثة بتتبني بعد تحميل الملف
+const wait=setInterval(()=>{if(document.querySelector('.inp')){clearInterval(wait);place()}},300);
+setTimeout(()=>clearInterval(wait),15000);
 const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
 function stopAudio(){playing.forEach(s=>{try{s.stop()}catch(e){}});playing=[];playAt=0}
 function play(b64){
