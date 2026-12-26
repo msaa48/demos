@@ -1,0 +1,70 @@
+// مساعد صوتي للمنيو (تجربة)
+(()=>{
+const FN='https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/live-token';
+let ws,ctx,stream,node,talking=false,on=false,playAt=0,playing=[],run=0,timer;
+const b=document.createElement('button');
+b.style.cssText='position:fixed;left:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9999;padding:12px 16px;border:0;border-radius:30px;background:#0a7;color:#fff;font:600 15px system-ui;box-shadow:0 4px 14px #0006';
+const IDLE='🎙️ اسأل بالصوت',say=t=>b.textContent=t;
+say(IDLE);document.body.append(b);
+const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
+function stopAudio(){playing.forEach(s=>{try{s.stop()}catch(e){}});playing=[];playAt=0}
+function play(b64){
+  const bin=atob(b64),n=bin.length>>1,buf=ctx.createBuffer(1,n,24000),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|bin.charCodeAt(2*i+1)<<8;d[i]=(v>32767?v-65536:v)/32768}
+  const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);
+  
+  playAt=Math.max(playAt,ctx.currentTime);s.start(playAt);playAt+=buf.duration;playing.push(s);
+}
+
+function chunk(input){
+  const r=ctx.sampleRate/16000,n=Math.floor(input.length/r);
+  let out='';
+  const busy=ctx.currentTime<playAt+0.3, mute=busy&&true;
+  for(let i=0;i<n;i++){
+    const a=Math.floor(i*r),z=Math.floor((i+1)*r);let sum=0;
+    for(let j=a;j<z;j++)sum+=input[j];
+    const s=mute?0:Math.max(-1,Math.min(1,sum/(z-a||1)));
+    const v=s*32767|0;
+    out+=String.fromCharCode(v&255,v>>8&255);
+  }
+  send({realtimeInput:{audio:{data:btoa(out),mimeType:'audio/pcm;rate=16000'}}});
+}
+
+function stop(msg){
+  run++;on=false;talking=false;clearTimeout(timer);stopAudio();
+  if(node){node.disconnect();node=null}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  if(ws){ws.onclose=null;ws.close();ws=null}
+  b.style.background='#0a7';say(msg||IDLE);
+}
+b.onclick=async()=>{
+  if(on)return stop();
+  on=true;const me=++run;say('بيتصل...');b.style.background='#c33';
+  try{
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+    const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    if(me!==run)return s.getTracks().forEach(t=>t.stop());
+    stream=s;
+    const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:'taset-gamal'})});
+    const j=await r.json();
+    if(me!==run)return;
+    if(!j.token)return stop('مش متاح ('+(j.error||r.status)+')');
+    ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(j.token));
+    ws.onopen=()=>send({setup:{model:'models/gemini-4-live'}});
+    ws.onclose=e=>stop('اتقفل ('+e.code+')');
+    ws.onmessage=async e=>{
+      const m=JSON.parse(typeof e.data==='string'?e.data:await e.data.text());
+      if(me!==run)return;
+      if(m.setupComplete){
+        const src=ctx.createMediaStreamSource(stream);node=ctx.createScriptProcessor(2048,1,1);
+        node.onaudioprocess=ev=>talking&&chunk(ev.inputBuffer.getChannelData(0));
+        talking=true;src.connect(node);node.connect(ctx.destination);
+        say('⏹️ سامعك.. اتكلم');timer=setTimeout(()=>stop(),170000);
+      }
+      const c=m.serverContent;if(!c)return;
+      if(c.interrupted)stopAudio();
+      for(const p of c.modelTurn?.parts||[])if(p.inlineData)play(p.inlineData.data);
+    };
+  }catch(e){stop('المايك أو النت مش شغال')}
+};
+})();

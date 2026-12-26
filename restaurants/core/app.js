@@ -77,3 +77,5 @@ if(!D){
 }
 if(!root&&!window.PREVIEW){const h=document.createElement("script");h.src="../../shared.js";document.body.append(h)}
 })();
+
+if(location.pathname.includes("/taset-gamal/")){const v=document.createElement("script");v.src=new URL("voice.js",ME);document.body.append(v)}
