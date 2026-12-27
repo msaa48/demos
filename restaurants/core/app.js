@@ -79,4 +79,4 @@ if(!root&&!window.PREVIEW){const h=document.createElement("script");h.src="../..
 })();
 
 const VOICE_BASE=document.currentScript.src;
-if(location.pathname.includes("/taset-gamal/")){const c=document.createElement("link");c.rel="stylesheet";c.href=new URL("../taset-gamal/style.css",VOICE_BASE);document.head.append(c);const v=document.createElement("script");v.src=new URL("voice.js",VOICE_BASE);document.body.append(v)}
+if(location.pathname.includes("/taset-gamal/")){const m=document.createElement("script");m.src=new URL("../taset-gamal/menu.js",VOICE_BASE);document.body.append(m);const c=document.createElement("link");c.rel="stylesheet";c.href=new URL("../taset-gamal/style.css",VOICE_BASE);document.head.append(c);const v=document.createElement("script");v.src=new URL("voice.js",VOICE_BASE);document.body.append(v)}
