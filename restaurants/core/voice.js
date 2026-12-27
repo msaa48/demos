@@ -2,7 +2,7 @@
 (()=>{
 const SLUG=document.currentScript.dataset.slug;
 const FN='https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/live-token';
-let ws,ctx,stream,node,talking=false,on=false,playAt=0,playing=[],run=0,timer;
+let ws,ctx,stream,node,talking=false,on=false,playAt=0,playing=[],run=0,timers=[];
 const b=document.createElement('button');
 b.style.cssText='position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9999;padding:9px 13px;border:0;border-radius:30px;background:#0a7;color:#fff;font:600 13px system-ui;box-shadow:0 4px 14px #0006';
 const IDLE='🎙️ اسأل بالصوت',FLOAT=b.style.cssText;b.type='button';b.id='vbtn';
@@ -51,8 +51,16 @@ function chunk(input){
   send({realtimeInput:{audio:{data:btoa(out),mimeType:'audio/pcm;rate=16000'}}});
 }
 
+// تحذير ظاهر فوق الشاشة مع نغمة قصيرة
+function warn(text){
+  document.getElementById('vwarn')?.remove();
+  const w=document.createElement('div');w.id='vwarn';w.setAttribute('role','alert');w.textContent='⏳ '+text;
+  w.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));z-index:10000;background:#ffe9a8;color:#222;padding:10px 16px;border-radius:12px;font:700 14px system-ui;white-space:nowrap';
+  document.body.append(w);setTimeout(()=>w.remove(),6000);
+  if(ctx){const o=ctx.createOscillator(),g=ctx.createGain();g.gain.value=0.15;o.frequency.value=880;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.25)}
+}
 function stop(msg){
-  run++;on=false;talking=false;clearTimeout(timer);stopAudio();
+  run++;on=false;talking=false;timers.forEach(clearTimeout);timers=[];document.getElementById('vwarn')?.remove();stopAudio();
   if(node){node.disconnect();node=null}
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   if(ws){ws.onclose=null;ws.close();ws=null}
@@ -80,7 +88,7 @@ b.onclick=async()=>{
         const src=ctx.createMediaStreamSource(stream);node=ctx.createScriptProcessor(2048,1,1);
         node.onaudioprocess=ev=>talking&&chunk(ev.inputBuffer.getChannelData(0));
         talking=true;src.connect(node);node.connect(ctx.destination);
-        say('⏹️ سامعك.. اتكلم');timer=setTimeout(()=>stop(),170000);
+        say('⏹️ سامعك.. اتكلم');timers=[setTimeout(()=>warn('فاضل دقيقتين على نهاية المكالمة'),180000),setTimeout(()=>warn('فاضل دقيقة واحدة'),240000),setTimeout(()=>{stop();warn('المكالمة خلصت (5 دقايق)')},300000)];
       }
       const c=m.serverContent;if(!c)return;
       if(c.interrupted)stopAudio();
