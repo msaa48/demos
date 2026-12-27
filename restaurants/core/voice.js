@@ -1,9 +1,10 @@
 // مساعد صوتي للمنيو (تجربة)
 (()=>{
+const SLUG=document.currentScript.dataset.slug;
 const FN='https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/live-token';
 let ws,ctx,stream,node,talking=false,on=false,playAt=0,playing=[],run=0,timer;
 const b=document.createElement('button');
-b.style.cssText='position:fixed;left:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9999;padding:12px 16px;border:0;border-radius:30px;background:#0a7;color:#fff;font:600 15px system-ui;box-shadow:0 4px 14px #0006';
+b.style.cssText='position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9999;padding:9px 13px;border:0;border-radius:30px;background:#0a7;color:#fff;font:600 13px system-ui;box-shadow:0 4px 14px #0006';
 const IDLE='🎙️ اسأل بالصوت',FLOAT=b.style.cssText;b.type='button';b.id='vbtn';
 let label=IDLE,inline=false;
 // في شاشة المحادثة المايك بيبقى جوه شريط الكتابة، والحالة بتتكتب في الخانة
@@ -65,7 +66,7 @@ b.onclick=async()=>{
     const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
     if(me!==run)return s.getTracks().forEach(t=>t.stop());
     stream=s;
-    const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:'taset-gamal'})});
+    const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:SLUG})});
     const j=await r.json();
     if(me!==run)return;
     if(!j.token)return stop('مش متاح ('+(j.error||r.status)+')');
