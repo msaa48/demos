@@ -21,7 +21,7 @@ window.initPages = async (D, col) => {
 .pg .go.b2{background:var(--y,transparent);color:var(--yt,var(--fg));border:3px solid var(--y,var(--p))}
 .pg .go:active{translate:0 2px}
 .dm{margin:0;text-align:center;font-size:.75rem;opacity:.65}
-.pg .back,#bk{background:#fff;color:#1d1d1d;border:0;border-radius:999px;padding:8px 16px;min-height:40px;font-weight:700;box-shadow:0 3px 12px #0005}
+.pg .back,#bk{background:#fff!important;color:#1d1d1d!important;-webkit-text-fill-color:#1d1d1d;text-shadow:none!important;border:0;border-radius:999px;padding:8px 16px;min-height:40px;font-weight:700;box-shadow:0 3px 12px #0005}
 .ph .back{position:absolute;z-index:3}
 .hd{background:var(--g,var(--p));color:#fff;display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;border-radius:0 0 26px 26px}
 .hd .lg{width:58px;height:58px;border-width:3px;padding:2px;box-shadow:none}.hd b{flex:1;font-size:1.25rem;text-shadow:0 1px 4px #0006}
