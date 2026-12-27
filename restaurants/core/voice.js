@@ -4,14 +4,14 @@ const FN='https://vwscbifnzrntkmkzsnco.supabase.co/functions/v1/live-token';
 let ws,ctx,stream,node,talking=false,on=false,playAt=0,playing=[],run=0,timer;
 const b=document.createElement('button');
 b.style.cssText='position:fixed;left:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9999;padding:12px 16px;border:0;border-radius:30px;background:#0a7;color:#fff;font:600 15px system-ui;box-shadow:0 4px 14px #0006';
-const IDLE='🎙️ اسأل بالصوت',FLOAT=b.style.cssText;b.type='button';
+const IDLE='🎙️ اسأل بالصوت',FLOAT=b.style.cssText;b.type='button';b.id='vbtn';
 let label=IDLE,inline=false;
 // في شاشة المحادثة المايك بيبقى جوه شريط الكتابة، والحالة بتتكتب في الخانة
 function paint(){
   const box=inline&&document.querySelector('.inp input');
   b.textContent=!inline?label:on?'⏹️':'🎙️';
   b.setAttribute('aria-label',label);
-  if(box)box.placeholder=label===IDLE?'اكتب سؤالك أو دوس المايك…':label;
+  if(box)box.placeholder=label===IDLE?'اكتب سؤالك…':label;
 }
 function place(){
   const bar=location.hash==='#ask'&&document.querySelector('.inp');

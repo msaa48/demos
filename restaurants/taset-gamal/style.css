@@ -1,0 +1,43 @@
+/* طاسة جمل: فحم الطاسة، نحاس، وأحمر السلطة */
+@import url('https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Lalezar&display=swap');
+:root{--coal:#17110d;--pan:#241a13;--brass:#e6b655;--chili:#b83a22;--bread:#f6ead3}
+body,.pg,button,input{font-family:Almarai,system-ui,sans-serif!important}
+body,.pg{background:var(--coal)!important;color:var(--bread)!important}
+h1,h2,.hd b,.pg .go{font-family:Lalezar,Almarai,sans-serif!important;font-weight:400!important}
+
+.ph:after{background:linear-gradient(#17110d00 25%,#17110db3 58%,var(--coal) 97%)!important}
+.ph{padding-bottom:40px!important}
+.ph .lg{width:124px!important;height:124px!important;border:3px solid var(--brass)!important;box-shadow:0 0 0 7px var(--coal),0 0 0 8px var(--brass),0 18px 40px #000a!important}
+.ph h1{font-size:4.2rem!important;line-height:1.3!important;color:var(--brass)!important;margin-top:18px!important}
+.ph p{font-size:1rem!important;line-height:1.9!important;color:var(--bread)!important}
+.ac{background:var(--coal)!important;border-radius:0!important;margin-top:-14px!important;gap:12px}
+.pg .go{font-size:1.6rem!important;border-radius:999px!important;min-height:62px!important}
+.pg .go.a{background:var(--chili)!important;color:#fff!important;box-shadow:0 12px 30px #b83a2266!important}
+.pg .go.b2{background:transparent!important;color:var(--brass)!important;border:1.5px solid var(--brass)!important}
+
+main.d h1{font-size:3rem;color:var(--brass)}
+main.d h2{font-size:2rem;color:var(--brass);text-align:center;margin:36px 0 14px}
+main.d img:not(.logo){border:0!important;padding:0!important;transform:none!important;rotate:none!important;border-radius:18px!important;box-shadow:0 10px 26px #0007!important}
+main.d .it{background:var(--pan)!important;border:0!important;border-radius:22px!important;box-shadow:none!important;margin-block:12px!important}
+main.d .box{background:var(--pan)!important;border:1px solid #e6b65544!important;border-radius:22px!important}
+main.d a{color:var(--brass)}
+.tabs button{border-radius:999px!important}
+
+.hd{background:var(--pan)!important;border-bottom:1px solid #e6b65555}
+.hd b{font-size:1.8rem!important;color:var(--brass)}
+.bub{background:var(--pan)!important;color:var(--bread)!important;border:0!important}
+.bub.me{background:var(--chili)!important;color:#fff!important}
+.row b{color:var(--brass)!important}
+.pg .inp button:not(#vbtn){background:var(--brass)!important;color:var(--coal)!important}
+.inp input{background:var(--bread)!important;min-height:50px}
+#vbtn{background-image:none}
+body>#vbtn{top:calc(12px + env(safe-area-inset-top,0px))!important;bottom:auto!important}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brass)!important;outline-offset:2px}
+/* ضبط صفحة المنيو */
+html,body,main.d{background:var(--coal)!important}
+html body .pg .ac{background:var(--coal)!important}
+main.d>.c:has(.logo){display:none}
+main.d .skh{background:var(--pan)!important;border-bottom:3px solid var(--brass);padding-top:64px!important}
+main.d .skh b{font-family:Lalezar,sans-serif;font-weight:400;font-size:3rem;color:var(--brass)}
+main.d .tabs button,main.d>button{background:var(--pan)!important;color:var(--brass)!important;border:1px solid #e6b65566!important;border-radius:999px!important}
+body>#vbtn{padding:9px 13px!important;font-size:13px!important}
