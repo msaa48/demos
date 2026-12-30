@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#12213a">
+<meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex,nofollow">
 <title>قاعدة الأنشطة</title>
 <style>
@@ -75,13 +75,36 @@ a{color:#2f6b5e}
 #ed header{background:#12213a;color:#fff}#ed header .btn{background:transparent;border-color:#ffffff4d;color:#fff}
 #fm summary{margin:12px 0 4px;padding:12px;border-radius:10px;font-weight:800;cursor:pointer}
 .cards h3{grid-column:1/-1;margin:14px 0 0;font-size:17px}.why{display:block;color:var(--warn);font-size:15px}
+/* ثيم SHG AI */
+:root{--ink:#12262a;--soft:#6d8083;--bg:#fff;--b:#f1f4f3;--line:#dde2e3;--main:#0b5a63;--warn:#a4552f}
+body{font-family:'Readex Pro',sans-serif;background:#fff}
+.top{background:#fff;color:var(--ink);padding:14px 14px 8px}.top h1{font-size:19px;font-weight:600}
+.top .row .btn:not(.p){background:var(--b);border:0;color:var(--ink)}
+.btn,.f input,.f select,#fm input,#fm select,#fm textarea,#lg input{border-radius:14px}
+.btn{border-color:transparent;background:var(--b);font-size:15px}
+.top .btn.p,#ed .btn.p,.btn.p{background:var(--main);border-color:var(--main);color:#fff;font-weight:600}
+.tab{border:0;background:var(--b);color:var(--soft);border-radius:14px;font-size:15px}
+.tab[aria-selected=true]{background:var(--main);color:#fff;box-shadow:none;font-weight:600}
+.f input,.f select{border-color:var(--line);font-size:15px}
+#wrap{background:#fff}.cards{gap:14px}
+.card{background:var(--b);border:0;border-radius:24px;padding:16px}
+.hd strong{font-size:17px;font-weight:600}.sub{font-size:14px}
+.tags span{background:#fff;border-radius:10px}.tags .late{background:#fbefe8}
+.acts a{background:#fff;border:0;border-radius:14px;font-weight:600}
+.why{font-size:14px}
+#ed header{background:#fff;color:var(--ink)}#ed header .btn{background:var(--b);border:0;color:var(--ink)}
+#fm label{font-weight:400;font-size:14px;color:var(--soft)}
+#fm summary,#fm h3{background:var(--b)!important;border-radius:14px;font-weight:600;font-size:15px}
+#lg div{border:0;background:var(--b);border-radius:24px}
+.hd:focus-visible{outline-color:var(--main)}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;600&display=swap">
 </head>
 <body>
 <div id="lg"><div><b>قاعدة الأنشطة</b><p style="color:var(--soft)">اكتب كلمة سر الترس</p><input type="password" id="pi" autocomplete="current-password" placeholder="كلمة السر"><p id="pe"></p><button class="btn p" id="pb" style="width:100%">دخول</button></div></div>
+<nav style="display:flex;gap:8px;padding:10px 12px 0"><a class="btn" style="flex:1;text-align:center;text-decoration:none" href="info.html">جمع المعلومات</a><a class="btn p" style="flex:1;text-align:center;text-decoration:none">المتابعة</a><a class="btn" style="flex:1;text-align:center;text-decoration:none" href="settings.html">الإعدادات</a></nav>
 <div class="top">
-  <div class="row"><h1>قاعدة الأنشطة</h1><button class="btn p" id="nw">＋ نشاط</button><button class="btn" id="rf" aria-label="تحديث">↻</button><a class="btn" href="../" style="text-decoration:none;color:inherit">→ رجوع</a></div>
+  <div class="row"><h1>المتابعة</h1><button class="btn p" id="nw" hidden>＋ نشاط</button><button class="btn" id="rf" aria-label="تحديث">↻</button><a class="btn" href="../" style="text-decoration:none;color:inherit">→ رجوع</a></div>
   <div class="tabs" role="tablist"><button class="tab" role="tab" id="t0" aria-selected="false">كل الأنشطة<b id="c0"></b></button><button class="tab" role="tab" id="t1" aria-selected="true">شغل النهاردة<b id="c1"></b></button></div>
   <div class="f"><input type="search" id="q" placeholder="ابحث باسم النشاط"><select id="fs"><option value="">كل الحالات</option></select><select id="fa"><option value="">كل المناطق</option></select></div>
 </div>
@@ -194,8 +217,8 @@ $("#nw").onclick=()=>openEd(null);
 function openEd(r){
   editing=r; $("#et").textContent=r?r.name:"نشاط جديد"; $("#ems").textContent="";
   let h="";
-  GRP.forEach((g,gi)=>{h+=`<details${gi<2?" open":""}><summary class="g${gi}">${g.n}</summary>`;
-    COLS.slice(g.s,g.e).forEach(c=>{const [k,l,t]=c,v=r?r[k]:(k==="contacted"?"لأ":k==="contact_status"?"لسه":"");
+  [{n:"المتابعة",c:COLS.slice(14,22).concat([COLS[K.notes]])}].forEach((g,gi)=>{h+=`<details open><summary class="g${gi}">${g.n}</summary>`;
+    g.c.forEach(c=>{const [k,l,t]=c,v=r?r[k]:(k==="contacted"?"لأ":k==="contact_status"?"لسه":"");
       let f; const id="f_"+k;
       if(t==="ta") f=`<textarea id="${id}">${esc(v)}</textarea>`;
       else if(t==="date") f=`<input id="${id}" type="date" value="${esc(iso(v))}">`;
@@ -207,8 +230,7 @@ function openEd(r){
 }
 $("#ex").onclick=()=>$("#ed").classList.remove("on");
 $("#es").onclick=async()=>{
-  const row={}; COLS.forEach(c=>{row[c[0]]=$("#f_"+c[0]).value.trim()});
-  if(!row.name){$("#ems").textContent="لازم تكتب اسم النشاط.";return}
+  const row={}; COLS.forEach(c=>{const el=$("#f_"+c[0]);if(!el)return;if(c[2]==="date"&&!el.value&&editing&&editing[c[0]]&&!iso(editing[c[0]]))return;row[c[0]]=el.value.trim()});
   const b=$("#es"); b.disabled=true; b.textContent="بيتحفظ…";
   try{
     const j=await api({action:"save",row,...(editing?{id:editing.id}:{})});
@@ -220,6 +242,6 @@ $("#es").onclick=async()=>{
 addEventListener("online",load);
 load();
 </script>
-<script src="ai.js?v=2"></script>
+<script src="ai.js?v=9"></script>
 </body>
 </html>

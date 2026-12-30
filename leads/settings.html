@@ -1,0 +1,22 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>الإعدادات</title><link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="theme.css?v=1"></head><body>
+<nav><a href="info.html">جمع المعلومات</a><a href="index.html">المتابعة</a><a class="on" href="settings.html">الإعدادات</a></nav>
+<div id="msg" hidden></div><h1>الإعدادات</h1>
+<div class="card"><label>عدد أصناف المجاني<input id="freeItems" inputmode="numeric"></label><label>سعر المدفوع في الشهر<input id="price" inputmode="numeric"></label></div>
+<h2>خانات جمع المعلومات</h2><div id="list">جاري التحميل…</div>
+<button id="add">＋ خانة جديدة</button><button class="main save" id="save" disabled>احفظ الإعدادات</button>
+<script src="common.js?v=1"></script>
+<script>
+let S;
+async function load(){msg("");if(!pw)return login();
+ try{S=structuredClone((await api("leads-settings",{action:"get"})).settings||DEF);$("freeItems").value=S.freeItems;$("price").value=S.price;$("save").disabled=false;draw()}
+ catch(e){if(e.message!=="AUTH")msg(e.message)}}
+function sw(f,k,on,off){const b=E("button",{type:"button"}),d=()=>{b.textContent=f[k]?on:off;b.className=f[k]?"on":""};b.onclick=()=>{f[k]=f[k]?0:1;d()};d();return b}
+function draw(){$("list").replaceChildren(...S.fields.map(f=>{const i=E("input",{value:f.n,placeholder:"اسم الخانة"});i.oninput=()=>f.n=i.value;
+ // اسم النشاط لازم يفضل ظاهر وإجباري
+ return E("div",{className:"card"},i,f.k==="name"?E("div",{className:"r"},E("span",{},"أساسية: ظاهرة وإجبارية")):E("div",{className:"r"},sw(f,"r","إجباري","اختياري"),sw(f,"p","مدفوع","مجاني"),E("span"),sw(f,"s","ظاهرة","مخفية")))}))}
+$("add").onclick=()=>{if(!S)return;S.fields.push({k:"x_"+Date.now().toString(36),n:"",r:0,p:0,s:1});draw();scrollTo(0,document.body.scrollHeight)};
+$("save").onclick=async()=>{S.freeItems=$("freeItems").value;S.price=$("price").value;$("save").disabled=true;
+ try{S=(await api("leads-settings",{action:"saveSettings",settings:S})).settings;draw();msg("اتحفظت الإعدادات")}catch(e){if(e.message!=="AUTH")msg(e.message)}
+ $("save").disabled=false};
+load();
+</script></body></html>

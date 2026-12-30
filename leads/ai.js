@@ -2,10 +2,10 @@
 (()=>{
 const AI=API.replace("leads-admin","leads-ai"),label=k=>k in K?COLS[K[k]][1]:k;
 document.head.insertAdjacentHTML("beforeend",`<style>
-#ab{position:fixed;bottom:14px;left:14px;z-index:8;background:#f2a93b;color:#12213a;border:0;border-radius:28px;min-height:52px;padding:0 20px;font-weight:800;box-shadow:0 4px 14px #12213a55}
+#ab{position:fixed;bottom:14px;left:14px;z-index:8;background:#0b5a63;color:#fff;border:0;border-radius:28px;min-height:52px;padding:0 20px;font-weight:800;box-shadow:0 4px 14px #12262a55}
 #ai{position:fixed;inset:0;z-index:12;background:var(--bg);display:none;flex-direction:column}#ai.on{display:flex}
-#ai header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#12213a;color:#fff}#ai h2{flex:1;margin:0;font-size:19px}#ai header .btn{background:transparent;color:#fff}
-#al{flex:1;overflow:auto;padding:12px}.bb{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.bb.me{background:#1d3a6e;color:#fff;margin-inline-start:40px}
+#ai header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#12262a;color:#fff}#ai h2{flex:1;margin:0;font-size:19px}#ai header .btn{background:transparent;color:#fff}
+#al{flex:1;overflow:auto;padding:12px}.bb{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.bb.me{background:#0b5a63;color:#fff;margin-inline-start:40px}
 .bb .btn{margin:8px 0 0 8px}#ai form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}#ai input{flex:1;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:6px 12px}
 #wrap{padding-bottom:84px!important}</style>`);
 document.body.insertAdjacentHTML("beforeend",`<button id="ab">💬 المساعد</button><div id="ai"><header><h2>مساعد القاعدة</h2><button class="btn" id="an">محادثة جديدة</button><button class="btn" id="ax">إغلاق</button></header><div id="al"></div><form id="af"><input id="aq" placeholder="مين أكلم النهاردة؟" autocomplete="off"><button class="btn p">ابعت</button></form></div>`);

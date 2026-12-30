@@ -1,0 +1,38 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>جمع المعلومات</title><link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="theme.css?v=1"></head><body>
+<nav><a class="on" href="info.html">جمع المعلومات</a><a href="index.html">المتابعة</a><a href="settings.html">الإعدادات</a></nav>
+<div id="msg" hidden></div>
+<main id="list"><h1>جمع المعلومات</h1><input id="q" placeholder="ابحث باسم النشاط"><button class="main" id="nw" style="width:100%;margin:10px 0">＋ نشاط جديد</button><div id="cards">جاري التحميل…</div></main>
+<main id="ed" hidden></main>
+<script src="common.js?v=1"></script>
+<script>
+let rows=[],extra={},S=DEF,ready=false;
+const val=(r,f)=>f.k.startsWith("x_")?(extra[r.id]?.data?.[f.k]||""):(r?.[f.k]||"");
+const missing=r=>S.fields.filter(f=>f.s&&f.r&&!val(r,f)).map(f=>f.n);
+async function load(){msg("");if(!pw)return login();
+ try{const [a,b]=await Promise.all([api("leads-admin",{action:"list"}),api("leads-settings",{action:"get"})]);
+  rows=a.rows.filter(r=>!r.archived_at);S=b.settings||DEF;extra=Object.fromEntries(b.extra.map(x=>[x.lead_id,x]));ready=true;draw()}
+ catch(e){if(e.message!=="AUTH")msg(e.message)}}
+function draw(){const q=$("q").value.trim();
+ $("cards").replaceChildren(...rows.filter(r=>r.name.includes(q)).map(r=>{const m=missing(r),b=E("button",{className:"open"},E("b",{},r.name),E("small",{},[r.category,r.area].filter(Boolean).join("، ")),E("small",{},(extra[r.id]?.plan==="paid"?"مدفوع":"مجاني")+(m.length?"، ناقص: "+m.join("، "):"، كامل")));b.onclick=()=>open(r);return b}))}
+function open(r){let plan=extra[r?.id]?.plan||"free",id=r?.id;const box=$("ed"),inputs=new Map();
+ const planB=E("button",{type:"button"}),form=E("div");
+ const fields=()=>{planB.textContent=plan==="paid"?"الباقة: مدفوع":"الباقة: مجاني";planB.className=plan==="paid"?"on":"";
+  for(const [f,i] of inputs){i.disabled=!!f.p&&plan!=="paid";i.placeholder=i.disabled?"للمدفوع بس":""}};
+ for(const f of S.fields.filter(f=>f.s)){const long=["x_menu","x_offers","x_photos","notes"].includes(f.k),i=E(long?"textarea":"input",{value:r?val(r,f):""});
+  if(/phone|whatsapp_num/.test(f.k))i.inputMode="tel";inputs.set(f,i);form.append(E("label",{},f.n+(f.r?" *":"")+(f.p?" (مدفوع)":""),i))}
+ planB.onclick=()=>{plan=plan==="paid"?"free":"paid";fields()};
+ const err=E("p",{className:"warn"}),save=E("button",{className:"main save"},"احفظ"),back=E("button",{},"رجوع");
+ back.onclick=()=>{box.hidden=true;$("list").hidden=false;draw()};
+ save.onclick=async()=>{const need=[...inputs].filter(([f,i])=>f.r&&!i.disabled&&!i.value.trim()).map(([f])=>f.n);
+  if(need.length){err.textContent="ناقص: "+need.join("، ");err.scrollIntoView({block:"center"});return}
+  const row={},data={};for(const [f,i] of inputs)(f.k.startsWith("x_")?data:row)[f.k]=i.value.trim();
+  save.disabled=true;save.textContent="بيتحفظ…";err.textContent="";
+  try{const j=await api("leads-admin",{action:"save",row,...(id?{id}:{})}),at=rows.findIndex(x=>x.id===j.row.id);
+   if(at<0)rows.push(j.row);else rows[at]=j.row;id=j.row.id; // لو الإضافات فشلت، الحفظ الجاي يعدّل ومايكررش
+   extra[id]=(await api("leads-settings",{action:"saveExtra",lead_id:id,plan,data})).row;back.onclick();msg("اتحفظ");setTimeout(()=>msg(""),3000)}
+  catch(e){err.textContent=e.message+" (اتأكد وجرّب الحفظ تاني)"}
+  save.disabled=false;save.textContent="احفظ"};
+ box.replaceChildren(E("div",{className:"r"},E("h1",{style:"flex:1"},r?r.name:"نشاط جديد"),back),planB,form,err,save);fields();
+ box.hidden=false;$("list").hidden=true;scrollTo(0,0)}
+$("q").oninput=()=>ready&&draw();$("nw").onclick=()=>ready&&open(null);load();
+</script></body></html>
